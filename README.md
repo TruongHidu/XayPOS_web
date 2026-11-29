@@ -44,6 +44,8 @@ Vite chạy tại `http://localhost:3000`. API mặc định là `http://localho
 
 Trang đăng ký có CAPTCHA Cloudflare Turnstile khi `VITE_TURNSTILE_SITE_KEY` có giá trị; token được gửi trong header `X-Captcha-Token`. `.env.example` dùng site key test `1x00000000000000000000AA` (luôn qua, chạy được trên localhost), đi cùng secret test `1x0000000000000000000000000000000AA` ở backend. Để trống thì đăng ký không cần CAPTCHA. Chi tiết backend: `docs/auth-captcha.md` trong repo `XayPOS_be`.
 
+Khi backend bật xác minh email, đăng ký trả `202` thay vì `201`: trang chuyển sang bước nhập mã 6 số (`features/auth/components/VerifyEmailStep.tsx`), có nút gửi lại mã đếm ngược. Đúng mã thì đăng nhập và vào onboarding. Backend tắt xác minh thì vẫn đăng nhập ngay như cũ. Chi tiết: `docs/auth-email-verification.md` trong repo `XayPOS_be`.
+
 ```bash
 npm run lint
 npm run lint:eslint

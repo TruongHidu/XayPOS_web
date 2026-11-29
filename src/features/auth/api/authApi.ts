@@ -1,5 +1,13 @@
 import { api } from '../../../shared/api/httpClient'
-import type { AuthResponse, CurrentEntitlement, LoginRequest, MeResponse, RegisterRestaurantRequest } from '../../../shared/types/auth'
+import type {
+  AuthResponse,
+  CurrentEntitlement,
+  LoginRequest,
+  MeResponse,
+  RegisterRestaurantRequest,
+  RegistrationPendingResponse,
+  SignUpResult,
+} from '../../../shared/types/auth'
 
 /**
  * The backend puts the refresh token in an HttpOnly cookie (and leaves it out of the JSON) when asked with this
@@ -17,7 +25,23 @@ export const authApi = {
   refresh: () => api.post<AuthResponse>('/auth/refresh', undefined, cookieTransport).then((response) => response.data),
   me: () => api.get<MeResponse>('/auth/me').then((response) => response.data),
   logout: () => api.post<void>('/auth/logout', undefined, cookieTransport).then((response) => response.data),
+  /** 201 when the backend creates the account at once; 202 when it mailed a code (e-mail verification on). */
   registerRestaurant: (body: RegisterRestaurantRequest, captchaToken?: string) =>
-    api.post<AuthResponse>('/auth/register-restaurant', body, withCaptcha(captchaToken)).then((response) => response.data),
+    api
+      .post<AuthResponse | RegistrationPendingResponse>('/auth/register-restaurant', body, withCaptcha(captchaToken))
+      .then(
+        (response): SignUpResult =>
+          response.status === 202
+            ? { kind: 'verification', pending: response.data as RegistrationPendingResponse }
+            : { kind: 'registered', auth: response.data as AuthResponse },
+      ),
+  verifyRegistration: (registrationId: string, code: string) =>
+    api
+      .post<AuthResponse>(`/auth/registrations/${encodeURIComponent(registrationId)}/verify`, { code }, cookieTransport)
+      .then((response) => response.data),
+  resendRegistrationCode: (registrationId: string) =>
+    api
+      .post<RegistrationPendingResponse>(`/auth/registrations/${encodeURIComponent(registrationId)}/resend`)
+      .then((response) => response.data),
   entitlements: () => api.get<CurrentEntitlement>('/me/entitlements').then((response) => response.data),
 }

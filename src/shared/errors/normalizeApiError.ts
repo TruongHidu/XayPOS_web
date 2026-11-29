@@ -29,6 +29,12 @@ const messages: Record<string, string> = {
   CAPTCHA_INVALID: 'Xác minh không thành công, vui lòng thử lại.',
   CAPTCHA_UNAVAILABLE: 'Chưa xác minh được lúc này, vui lòng thử lại sau ít phút.',
   TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh, vui lòng thử lại sau.',
+  REGISTRATION_CODE_INVALID: 'Mã xác minh không đúng.',
+  REGISTRATION_CODE_EXPIRED: 'Mã xác minh đã hết hạn. Hãy bấm "Gửi lại mã".',
+  REGISTRATION_CODE_LOCKED: 'Bạn đã nhập sai quá nhiều lần. Hãy bấm "Gửi lại mã" để nhận mã mới.',
+  REGISTRATION_NOT_FOUND: 'Lượt đăng ký đã hết hạn. Vui lòng đăng ký lại.',
+  REGISTRATION_RESEND_TOO_SOON: 'Vui lòng chờ một chút trước khi gửi lại mã.',
+  REGISTRATION_RESEND_LIMIT: 'Đã gửi quá nhiều mã cho lượt đăng ký này. Vui lòng đăng ký lại.',
   ...subscriptionErrorMessages,
 }
 

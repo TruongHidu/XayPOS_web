@@ -31,6 +31,11 @@ export interface RegisterRestaurantRequest {
   timezone: string; currencyCode: string; ownerName: string; ownerEmail: string; ownerPhone?: string; password: string
 }
 
+/** Sign-up waiting for the 6-digit code mailed to the owner (HTTP 202). Same shape whether or not the e-mail exists. */
+export interface RegistrationPendingResponse { registrationId: string; codeExpiresAt: string; resendAvailableAt: string }
+/** 201: the account exists and the owner is logged in. 202: the e-mail must be confirmed with a code first. */
+export type SignUpResult = { kind: 'registered'; auth: AuthResponse } | { kind: 'verification'; pending: RegistrationPendingResponse }
+
 export interface ApiErrorResponse {
   success: false; code: string; message: string; fieldErrors: Record<string, string>; timestamp: string
 }

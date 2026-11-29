@@ -6,12 +6,13 @@ import { useAuthStore } from '../store/authStore'
 import { registerSchema, type RegisterFormValues } from '../api/authSchemas'
 import { AuthLayout } from '../components/AuthLayout'
 import { PasswordField } from '../components/PasswordField'
+import { VerifyEmailStep } from '../components/VerifyEmailStep'
 import { generateRestaurantCode } from '../utils/restaurantCode'
 import { packageSelection } from '../../onboarding/utils/packageSelection'
 import { normalizeApiError } from '../../../shared/errors/normalizeApiError'
 import { TurnstileWidget } from '../../../shared/captcha/TurnstileWidget'
 import { useCaptcha } from '../../../shared/captcha/useCaptcha'
-import type { RegisterRestaurantRequest } from '../../../shared/types/auth'
+import type { RegisterRestaurantRequest, RegistrationPendingResponse } from '../../../shared/types/auth'
 
 /** Must match AuthCaptchaRequests.REGISTER_ACTION on the backend. */
 const CAPTCHA_ACTION = 'register'
@@ -50,6 +51,8 @@ export function RegisterPage() {
   } = useCaptcha(CAPTCHA_ACTION)
   const [generalError, setGeneralError] = useState<string | null>(null)
   const [uncertainResult, setUncertainResult] = useState(false)
+  /** Set when the backend mailed a code (e-mail verification on): the page then asks for that code. */
+  const [verification, setVerification] = useState<{ email: string; pending: RegistrationPendingResponse } | null>(null)
   const {
     register,
     handleSubmit,
@@ -64,6 +67,15 @@ export function RegisterPage() {
   // Must be stored up front: PublicOnlyRoute redirects as soon as signUp sets the user.
   useEffect(() => packageSelection.write(packageCode), [packageCode])
 
+  const submit = async (values: RegisterFormValues, token: string | undefined) => {
+    const result = await signUp(toRequest(values), token)
+    if (result.kind === 'verification') {
+      // The CAPTCHA token was spent; going back to the form will need a fresh one.
+      resetCaptcha()
+      setVerification({ email: values.ownerEmail.toLowerCase(), pending: result.pending })
+    }
+  }
+
   const onSubmit = async (values: RegisterFormValues) => {
     setGeneralError(null)
     setUncertainResult(false)
@@ -72,13 +84,13 @@ export function RegisterPage() {
       return
     }
     try {
-      await signUp(toRequest(values), captchaToken ?? undefined)
+      await submit(values, captchaToken ?? undefined)
     } catch (error) {
       const normalized = normalizeApiError(error)
       if (normalized.code === 'RESTAURANT_CODE_EXISTS') {
         try {
           // The first token was spent by the rejected request: the retry needs a fresh one.
-          await signUp(toRequest(values), captchaRequired ? await refreshCaptcha() : undefined)
+          await submit(values, captchaRequired ? await refreshCaptcha() : undefined)
           return
         } catch (retryError) {
           resetCaptcha()
@@ -105,6 +117,14 @@ export function RegisterPage() {
       if (isFormField(field)) setError(field, { message })
     })
     if (fields.length === 0) setGeneralError(normalized.message)
+  }
+
+  if (verification) {
+    return (
+      <AuthLayout title="Xác minh email" description="Bước cuối để tạo tài khoản chủ quán.">
+        <VerifyEmailStep email={verification.email} pending={verification.pending} onBack={() => setVerification(null)} />
+      </AuthLayout>
+    )
   }
 
   return (

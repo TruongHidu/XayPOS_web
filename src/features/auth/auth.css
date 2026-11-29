@@ -14,6 +14,7 @@
 .auth-optional { color: var(--brand-muted); font-weight: 400; }
 /* Turnstile's managed widget is 65px tall; reserving it avoids a layout jump when it loads. */
 .captcha-widget { min-height: 65px; margin: 4px 0 16px; }
+.verification-code-input { font-size: 24px; font-weight: 700; letter-spacing: .5em; text-align: center; }
 
 @media (max-width: 860px) {
   .auth-page { grid-template-columns: 1fr; }

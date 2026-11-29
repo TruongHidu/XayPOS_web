@@ -13,6 +13,7 @@ import type {
   EntitlementState,
   LoginRequest,
   RegisterRestaurantRequest,
+  SignUpResult,
 } from '../../../shared/types/auth'
 
 interface AuthState {
@@ -23,7 +24,10 @@ interface AuthState {
   entitlementState: EntitlementState
   lastError: string | null
   signIn: (body: LoginRequest) => Promise<AuthResponse>
-  signUp: (body: RegisterRestaurantRequest, captchaToken?: string) => Promise<AuthResponse>
+  /** Logs the owner in when the account is created at once; otherwise returns the pending e-mail verification. */
+  signUp: (body: RegisterRestaurantRequest, captchaToken?: string) => Promise<SignUpResult>
+  /** Confirms the e-mailed code, which creates the account, and logs the owner in. */
+  completeRegistration: (registrationId: string, code: string) => Promise<AuthResponse>
   refreshSession: () => Promise<AuthResponse>
   bootstrap: () => Promise<void>
   loadEntitlement: () => Promise<void>
@@ -68,7 +72,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return response
   },
   signUp: async (body, captchaToken) => {
-    const response = await (captchaToken ? authApi.registerRestaurant(body, captchaToken) : authApi.registerRestaurant(body))
+    const result = await (captchaToken ? authApi.registerRestaurant(body, captchaToken) : authApi.registerRestaurant(body))
+    if (result.kind === 'registered') {
+      set({ sessionRevision: get().sessionRevision + 1 })
+      applyAuthResponse(result.auth)
+      await get().loadEntitlement()
+    }
+    return result
+  },
+  completeRegistration: async (registrationId, code) => {
+    const response = await authApi.verifyRegistration(registrationId, code)
     set({ sessionRevision: get().sessionRevision + 1 })
     applyAuthResponse(response)
     await get().loadEntitlement()

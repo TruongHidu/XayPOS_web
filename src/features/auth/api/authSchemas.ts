@@ -2,9 +2,19 @@ import { z } from 'zod'
 
 export const loginSchema = z.object({
   email: z.string().trim().min(1, 'Email là bắt buộc.').email('Email không hợp lệ.').max(254, 'Email không được vượt quá 254 ký tự.'),
-  password: z.string().min(1, 'Mật khẩu là bắt buộc.'),
+  password: z.string().min(1, 'Mật khẩu là bắt buộc.').max(200, 'Mật khẩu không được vượt quá 200 ký tự.'),
 })
 export type LoginFormValues = z.infer<typeof loginSchema>
+
+export const accountDeletionSchema = z.object({
+  currentPassword: z
+    .string()
+    .min(1, 'Mật khẩu hiện tại là bắt buộc.')
+    .max(200, 'Mật khẩu hiện tại không được vượt quá 200 ký tự.'),
+  confirmRestaurantDeletion: z.boolean(),
+  reason: z.string().trim().max(500, 'Lý do xóa không được vượt quá 500 ký tự.'),
+})
+export type AccountDeletionFormValues = z.infer<typeof accountDeletionSchema>
 
 export const registerSchema = z.object({
   restaurantName: z.string().trim().min(1, 'Tên nhà hàng là bắt buộc.').max(150, 'Tên nhà hàng không được vượt quá 150 ký tự.'),

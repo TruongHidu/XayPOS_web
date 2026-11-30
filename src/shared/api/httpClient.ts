@@ -4,12 +4,21 @@ import { normalizeApiError } from '../errors/normalizeApiError'
 import { ensureRequestScope } from './requestScope'
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean }
-const authPaths = ['/auth/login', '/auth/register-restaurant', '/auth/registrations/', '/auth/refresh', '/auth/logout']
+const authPaths = [
+  '/auth/login',
+  '/auth/register-restaurant',
+  '/auth/registrations/',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/account-deletion/cancel',
+]
 const nonRefreshCodes = new Set([
   'FORBIDDEN',
   'SUBSCRIPTION_NOT_ACTIVE',
   'FEATURE_NOT_ENTITLED',
   'TENANT_ACCESS_DENIED',
+  'INVALID_CREDENTIALS',
+  'ACCOUNT_INACTIVE',
 ])
 
 export const api = axios.create({

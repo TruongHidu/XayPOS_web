@@ -156,6 +156,7 @@ export function LandingPage() {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.87.25-1.46 1.5-1.46h1.6V4.46A21 21 0 0 0 14.3 4.3c-2.3 0-3.8 1.4-3.8 3.95v2.25H8v3h2.5V21z" /></svg>
               Facebook
             </a>
+            <Link to="/account-deletion">Xóa tài khoản</Link>
           </address>
         </div>
       </footer>

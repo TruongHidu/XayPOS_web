@@ -22,6 +22,9 @@ export function OnboardingLayout({ step, children }: PropsWithChildren<{ step: 0
         </Link>
         <div className="onboarding-account">
           <span className="onboarding-restaurant">{user?.restaurantName}</span>
+          <Link className="brand-button brand-button-ghost" to="/account-deletion">
+            Xóa tài khoản
+          </Link>
           <button
             className="brand-button brand-button-ghost"
             type="button"

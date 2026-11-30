@@ -19,3 +19,5 @@ export const canUpdateQrOrdering = canUpdateRestaurantProfile
 export const qrChannelEntitled = (a: TenantAccess, channel: 'TABLE' | 'TAKEAWAY') =>
   hasFeature(a, channel === 'TABLE' ? 'QR_TABLE_ORDER' : 'QR_STATIC_ORDER')
 export const canViewPackage = (a: TenantAccess) => hasPermission(a, 'SUBSCRIPTION_VIEW')
+/** Any restaurant account (OWNER/MANAGER/WAITER/KITCHEN/CASHIER) can request self-deletion; SUPER_ADMIN is blocked. */
+export const canDeleteOwnAccount = (a: TenantAccess) => tenantAccess(a) && a.user?.role !== 'SUPER_ADMIN'

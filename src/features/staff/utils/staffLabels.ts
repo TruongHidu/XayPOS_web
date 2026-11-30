@@ -109,4 +109,5 @@ registerTenantErrors({
   PERMISSION_NOT_FOUND: 'Có quyền không còn tồn tại. Tải lại danh sách quyền.',
   PERMISSION_NOT_ASSIGNABLE: 'Có quyền hệ thống không được phép cấp.',
   PERMISSION_ESCALATION_NOT_ALLOWED: 'Bạn chỉ có thể cấp những quyền mà chính bạn đang có.',
+  ACCOUNT_DELETION_PENDING: 'Nhân viên này đang có yêu cầu tự xóa tài khoản nên không thể kích hoạt lại.',
 })

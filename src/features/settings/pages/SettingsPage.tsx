@@ -1,6 +1,11 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTenantAccess } from '../../../shared/access/useTenantAccess'
+import { setAccessToken } from '../../../shared/api/httpClient'
+import { Modal } from '../../../shared/components/AdminUi'
+import { sessionHint } from '../../../shared/storage/sessionHint'
 import { PageTitle, Panel, StatusBadge } from '../../../shared/ui/Display'
+import { AccountDeletionFlow } from '../../auth/components/account-deletion/AccountDeletionFlow'
 import { useAuthStore } from '../../auth/store/authStore'
 import { roleLabel } from '../../../shared/utils/roleLabels'
 import { MenuLinkSection } from '../components/MenuLinkSection'
@@ -8,6 +13,7 @@ import { QrOrderingSection } from '../components/QrOrderingSection'
 import { RestaurantProfileSection } from '../components/RestaurantProfileSection'
 import { TransferAccountSection } from '../components/TransferAccountSection'
 import {
+  canDeleteOwnAccount,
   canManageMenuLink,
   canManageTransferAccount,
   canUpdateQrOrdering,
@@ -28,6 +34,7 @@ export function SettingsPage() {
   const entitlement = useAuthStore((state) => state.entitlement)
   const signOut = useAuthStore((state) => state.signOut)
   const navigate = useNavigate()
+  const [deletionOpen, setDeletionOpen] = useState(false)
   return (
     <div className="ui-page settings-page">
       <PageTitle
@@ -85,7 +92,43 @@ export function SettingsPage() {
             Đăng xuất
           </button>
         </div>
+        {canDeleteOwnAccount(access) && (
+          <div className="account-deletion-danger-zone">
+            <div className="account-deletion-danger-zone-copy">
+              <strong>Xóa tài khoản</strong>
+              <span>
+                Yêu cầu xóa sẽ khóa truy cập ngay lập tức và xóa vĩnh viễn sau 30 ngày ân hạn. Bạn có thể đăng nhập lại
+                trong thời gian chờ để khôi phục.
+              </span>
+            </div>
+            <button type="button" className="button button-danger" onClick={() => setDeletionOpen(true)}>
+              Xóa tài khoản
+            </button>
+          </div>
+        )}
       </Panel>
+      {deletionOpen && (
+        <Modal
+          title="Xóa tài khoản"
+          className="account-deletion-modal"
+          onClose={() => setDeletionOpen(false)}
+        >
+          <AccountDeletionFlow
+            variant="modal"
+            onCancel={() => setDeletionOpen(false)}
+            onSubmitted={(result) => {
+              const email = user?.email ?? null
+              setAccessToken(null)
+              sessionHint.clear()
+              setDeletionOpen(false)
+              navigate('/account-deletion', {
+                replace: true,
+                state: { submittedResult: result, email },
+              })
+            }}
+          />
+        </Modal>
+      )}
     </div>
   )
 }

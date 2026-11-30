@@ -1,6 +1,12 @@
 import { api } from '../../../shared/api/httpClient'
+import { publicApi } from '../../../shared/api/publicHttpClient'
 import type {
+  AccountDeletionPreviewResponse,
+  AccountDeletionRequest,
+  AccountDeletionRequestResponse,
   AuthResponse,
+  CancelAccountDeletionRequest,
+  CancelAccountDeletionResponse,
   CurrentEntitlement,
   LoginRequest,
   MeResponse,
@@ -44,4 +50,28 @@ export const authApi = {
       .post<RegistrationPendingResponse>(`/auth/registrations/${encodeURIComponent(registrationId)}/resend`)
       .then((response) => response.data),
   entitlements: () => api.get<CurrentEntitlement>('/me/entitlements').then((response) => response.data),
+  getDeletionPreview: (signal?: AbortSignal) =>
+    api.get<AccountDeletionPreviewResponse>('/auth/me/deletion-preview', { signal }).then((response) => response.data),
+  requestAccountDeletion: (body: AccountDeletionRequest) => {
+    const payload: AccountDeletionRequest = { currentPassword: body.currentPassword }
+    if (body.confirmRestaurantDeletion !== undefined) {
+      payload.confirmRestaurantDeletion = body.confirmRestaurantDeletion
+    }
+    const trimmedReason = body.reason?.trim()
+    if (trimmedReason) {
+      payload.reason = trimmedReason
+    }
+    return api
+      .post<AccountDeletionRequestResponse>('/auth/me/deletion-request', payload, cookieTransport)
+      .then((response) => response.data)
+  },
+  cancelAccountDeletion: (body: CancelAccountDeletionRequest) => {
+    const payload: CancelAccountDeletionRequest = {
+      email: body.email.trim().toLowerCase(),
+      password: body.password,
+    }
+    return publicApi
+      .post<CancelAccountDeletionResponse>('/auth/account-deletion/cancel', payload)
+      .then((response) => response.data)
+  },
 }

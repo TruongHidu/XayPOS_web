@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { LoginPage } from './features/auth/pages/LoginPage'
 import { RegisterPage } from './features/auth/pages/RegisterPage'
+import { AccountDeletionPage } from './features/auth/pages/AccountDeletionPage'
 import { PublicOnlyRoute, RequireAuth, RequirePermission, RequireRole, RequireTenant } from './features/auth/guards'
 import { useAuthStore } from './features/auth/store/authStore'
 import { AuthBootstrap } from './features/auth/components/AuthBootstrap'
@@ -108,6 +109,8 @@ export default function App({ realtimeRuntime }: { realtimeRuntime?: RealtimeRun
           </AuthBootstrap>
         }
       >
+        <Route path="/account-deletion" element={<AccountDeletionPage />} />
+
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

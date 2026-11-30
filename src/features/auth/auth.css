@@ -4,6 +4,7 @@
 .auth-aside .brand-check-list li::before { border-color: #6cb2f2; }
 .auth-panel { display: grid; place-items: center; padding: 40px 24px; }
 .auth-card { width: min(100%, 420px); }
+.auth-card-wide { width: min(100%, 540px); }
 .auth-card h1 { margin: 0 0 8px; font-size: 30px; }
 .auth-description { margin: 0 0 24px; color: var(--brand-muted); line-height: 1.55; }
 .auth-mobile-logo { display: none; margin-bottom: 28px; }

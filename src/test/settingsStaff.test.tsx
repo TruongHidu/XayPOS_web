@@ -185,4 +185,20 @@ describe('staff page', () => {
     await user.click(within(drawer).getByRole('button', { name: 'Lưu phân quyền' }))
     await waitFor(() => expect(overrides).toEqual({ grants: ['ORDER_CANCEL'], denies: ['ORDER_VIEW'] }))
   })
+
+  it('shows self-deletion pending error when trying to reactivate a staff member', async () => {
+    seedTenant({ permissions: ownerPermissions, features })
+    server.use(
+      http.get(base + '/staff', () => HttpResponse.json(page([staffFixture({ active: false })]))),
+      http.patch(base + '/staff/:id/status', () => failure('ACCOUNT_DELETION_PENDING', 409)),
+    )
+    const user = userEvent.setup()
+    renderPage(<StaffPage />, { path: '/app/staff' })
+    await user.click(await screen.findByRole('button', { name: 'Mở khóa' }))
+    const confirm = await screen.findByRole('dialog', { name: /Mở khóa tài khoản Lan/ })
+    await user.click(within(confirm).getByRole('button', { name: 'Mở khóa' }))
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent(
+      'Nhân viên này đang có yêu cầu tự xóa tài khoản nên không thể kích hoạt lại.',
+    )
+  })
 })

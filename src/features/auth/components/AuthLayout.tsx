@@ -7,7 +7,12 @@ import '../auth.css'
 
 const highlights = ['Gọi món tại bàn và mang đi', 'Khách tự gọi món qua mã QR', 'Thu tiền và in bill nhanh']
 
-export function AuthLayout({ title, description, children }: PropsWithChildren<{ title: string; description: string }>) {
+export function AuthLayout({
+  title,
+  description,
+  wide = false,
+  children,
+}: PropsWithChildren<{ title: string; description: string; wide?: boolean }>) {
   return (
     <main className="brand-scope auth-page">
       <aside className="auth-aside">
@@ -25,7 +30,7 @@ export function AuthLayout({ title, description, children }: PropsWithChildren<{
         </div>
       </aside>
       <section className="auth-panel">
-        <div className="auth-card">
+        <div className={wide ? 'auth-card auth-card-wide' : 'auth-card'}>
           <Link className="brand-logo auth-mobile-logo" to="/">
             <BrandMark className="brand-logo-mark" />
             {env.appName}

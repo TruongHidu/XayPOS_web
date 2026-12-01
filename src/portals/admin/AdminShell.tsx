@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { adminKeys } from '../../features/admin/api/adminKeys'
 import { adminPaymentEventsApi } from '../../features/admin/api/adminPaymentsApi'
+import { ChangePasswordModal } from '../../features/auth/components/ChangePasswordModal'
 import { useAuthStore } from '../../features/auth/store/authStore'
 import { AppSidebar, type SidebarSection } from '../../shared/components/AppSidebar'
 
@@ -10,6 +12,7 @@ export function AdminShell() {
   const location = useLocation()
   const user = useAuthStore((state) => state.user)
   const signOut = useAuthStore((state) => state.signOut)
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
   const canViewDashboard = Boolean(user?.permissions.includes('ADMIN_DASHBOARD_VIEW'))
   const canViewCatalog = Boolean(user?.permissions.includes('PACKAGE_VIEW'))
   const canViewRestaurants = Boolean(user?.permissions.includes('RESTAURANT_VIEW'))
@@ -79,9 +82,18 @@ export function AdminShell() {
             <div className="eyebrow">System Admin</div>
             <h1>Control center</h1>
           </div>
-          <div className="user-chip">
-            <span>{user?.name}</span>
-            <span className="avatar">{user?.name.charAt(0).toUpperCase()}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="button button-small button-ghost"
+              onClick={() => setChangePasswordOpen(true)}
+            >
+              Đổi mật khẩu
+            </button>
+            <div className="user-chip">
+              <span>{user?.name}</span>
+              <span className="avatar">{user?.name.charAt(0).toUpperCase()}</span>
+            </div>
           </div>
         </header>
         <main className="content">
@@ -90,6 +102,7 @@ export function AdminShell() {
           </div>
         </main>
       </div>
+      {changePasswordOpen && <ChangePasswordModal onClose={() => setChangePasswordOpen(false)} />}
     </div>
   )
 }

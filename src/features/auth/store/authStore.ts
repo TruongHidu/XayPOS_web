@@ -23,6 +23,8 @@ interface AuthState {
   entitlement: CurrentEntitlement | null
   entitlementState: EntitlementState
   lastError: string | null
+  authNotice: string | null
+  setAuthNotice: (message: string | null) => void
   signIn: (body: LoginRequest) => Promise<AuthResponse>
   /** Logs the owner in when the account is created at once; otherwise returns the pending e-mail verification. */
   signUp: (body: RegisterRestaurantRequest, captchaToken?: string) => Promise<SignUpResult>
@@ -60,6 +62,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   entitlement: null,
   entitlementState: 'idle',
   lastError: null,
+  authNotice: null,
+  setAuthNotice: (message) => set({ authNotice: message }),
   signIn: async (body) => {
     const response = await authApi.login({
       ...body,
@@ -172,7 +176,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     sessionHint.clear()
     resetRefreshCoordinator()
     queryClient.clear()
-    set({ status: 'unauthenticated', user: null, entitlement: null, entitlementState: 'idle', lastError: null })
+    set({
+      status: 'unauthenticated',
+      user: null,
+      entitlement: null,
+      entitlementState: 'idle',
+      lastError: null,
+      authNotice: null,
+    })
   },
 }))
 

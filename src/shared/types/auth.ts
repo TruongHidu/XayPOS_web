@@ -78,6 +78,12 @@ export interface CancelAccountDeletionResponse {
   cancelledAt: string
 }
 
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
+  confirmNewPassword: string
+}
+
 export interface AccountDeletionPendingDetails {
   scope?: AccountDeletionScope
   scheduledPurgeAt?: string

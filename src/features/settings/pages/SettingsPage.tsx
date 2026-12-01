@@ -5,6 +5,7 @@ import { setAccessToken } from '../../../shared/api/httpClient'
 import { Modal } from '../../../shared/components/AdminUi'
 import { sessionHint } from '../../../shared/storage/sessionHint'
 import { PageTitle, Panel, StatusBadge } from '../../../shared/ui/Display'
+import { ChangePasswordModal } from '../../auth/components/ChangePasswordModal'
 import { AccountDeletionFlow } from '../../auth/components/account-deletion/AccountDeletionFlow'
 import { useAuthStore } from '../../auth/store/authStore'
 import { roleLabel } from '../../../shared/utils/roleLabels'
@@ -34,6 +35,7 @@ export function SettingsPage() {
   const entitlement = useAuthStore((state) => state.entitlement)
   const signOut = useAuthStore((state) => state.signOut)
   const navigate = useNavigate()
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
   const [deletionOpen, setDeletionOpen] = useState(false)
   return (
     <div className="ui-page settings-page">
@@ -80,7 +82,10 @@ export function SettingsPage() {
           <dt>Vai trò</dt>
           <dd>{roleLabel(user?.role)}</dd>
         </dl>
-        <div style={{ marginTop: 14 }}>
+        <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <button type="button" className="button button-secondary" onClick={() => setChangePasswordOpen(true)}>
+            Đổi mật khẩu
+          </button>
           <button
             type="button"
             className="button button-ghost"
@@ -107,6 +112,7 @@ export function SettingsPage() {
           </div>
         )}
       </Panel>
+      {changePasswordOpen && <ChangePasswordModal onClose={() => setChangePasswordOpen(false)} />}
       {deletionOpen && (
         <Modal
           title="Xóa tài khoản"

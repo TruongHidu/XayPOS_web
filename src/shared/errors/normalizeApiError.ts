@@ -46,6 +46,8 @@ const messages: Record<string, string> = {
   STAFF_LIMIT_EXCEEDED:
     'Nhà hàng đã đạt giới hạn số nhân viên tối đa của gói hiện tại nên chưa thể khôi phục tài khoản. Vui lòng liên hệ chủ quán.',
   LOGIN_TEMPORARILY_LOCKED: 'Bạn đã nhập sai mật khẩu quá nhiều lần. Tài khoản tạm khóa trong ít phút.',
+  PASSWORD_CONFIRMATION_MISMATCH: 'Mật khẩu xác nhận không khớp.',
+  PASSWORD_UNCHANGED: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
   ...subscriptionErrorMessages,
 }
 

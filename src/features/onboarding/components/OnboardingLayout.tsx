@@ -1,5 +1,6 @@
-import type { PropsWithChildren } from 'react'
+import { useState, type PropsWithChildren } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ChangePasswordModal } from '../../auth/components/ChangePasswordModal'
 import { useAuthStore } from '../../auth/store/authStore'
 import { BrandMark } from '../../../shared/components/BrandMark'
 import { env } from '../../../shared/config/env'
@@ -12,6 +13,7 @@ export function OnboardingLayout({ step, children }: PropsWithChildren<{ step: 0
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
   const signOut = useAuthStore((state) => state.signOut)
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false)
 
   return (
     <div className="brand-scope onboarding-page">
@@ -22,6 +24,13 @@ export function OnboardingLayout({ step, children }: PropsWithChildren<{ step: 0
         </Link>
         <div className="onboarding-account">
           <span className="onboarding-restaurant">{user?.restaurantName}</span>
+          <button
+            className="brand-button brand-button-ghost"
+            type="button"
+            onClick={() => setChangePasswordOpen(true)}
+          >
+            Đổi mật khẩu
+          </button>
           <Link className="brand-button brand-button-ghost" to="/account-deletion">
             Xóa tài khoản
           </Link>
@@ -48,6 +57,7 @@ export function OnboardingLayout({ step, children }: PropsWithChildren<{ step: 0
         </ol>
         {children}
       </main>
+      {changePasswordOpen && <ChangePasswordModal onClose={() => setChangePasswordOpen(false)} />}
     </div>
   )
 }

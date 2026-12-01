@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -23,14 +23,19 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const signIn = useAuthStore((state) => state.signIn)
+  const authNotice = useAuthStore((state) => state.authNotice)
+  const setAuthNotice = useAuthStore((state) => state.setAuthNotice)
   const [generalError, setGeneralError] = useState<string | null>(null)
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null)
   const [recoveryPrompt, setRecoveryPrompt] = useState<PendingRecoveryPrompt | null>(null)
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema), mode: 'onBlur' })
 
+  useEffect(() => () => useAuthStore.getState().setAuthNotice(null), [])
+
   const onSubmit = async (values: LoginFormValues) => {
     setGeneralError(null)
     setRecoveryNotice(null)
+    setAuthNotice(null)
     try {
       const response = await signIn(values)
       const requested = new URLSearchParams(location.search).get('returnUrl')
@@ -68,10 +73,12 @@ export function LoginPage() {
     }
   }
 
+  const statusNotice = recoveryNotice ?? authNotice
+
   return (
     <AuthLayout title="Đăng nhập" description="Nhập email và mật khẩu để tiếp tục.">
       <form onSubmit={(event) => void handleSubmit(onSubmit)(event)} noValidate>
-        {recoveryNotice && <div className="account-deletion-alert-success" role="status">{recoveryNotice}</div>}
+        {statusNotice && <div className="account-deletion-alert-success" role="status">{statusNotice}</div>}
         {generalError && <div className="brand-alert brand-alert-error" role="alert">{generalError}</div>}
         <div className="field">
           <label htmlFor="email">Email</label>

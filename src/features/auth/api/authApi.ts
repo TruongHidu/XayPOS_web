@@ -7,6 +7,7 @@ import type {
   AuthResponse,
   CancelAccountDeletionRequest,
   CancelAccountDeletionResponse,
+  ChangePasswordRequest,
   CurrentEntitlement,
   LoginRequest,
   MeResponse,
@@ -73,5 +74,13 @@ export const authApi = {
     return publicApi
       .post<CancelAccountDeletionResponse>('/auth/account-deletion/cancel', payload)
       .then((response) => response.data)
+  },
+  changePassword: (body: ChangePasswordRequest) => {
+    const payload: ChangePasswordRequest = {
+      currentPassword: body.currentPassword,
+      newPassword: body.newPassword,
+      confirmNewPassword: body.confirmNewPassword,
+    }
+    return api.post<void>('/auth/me/change-password', payload, cookieTransport).then(() => undefined)
   },
 }

@@ -12,11 +12,13 @@ export function useTenantMutation<TVars, TData>({
   invalidate,
   success,
   onSuccess,
+  onError,
 }: {
   mutationFn: (scope: string, vars: TVars) => Promise<TData>
   invalidate?: (scope: string, data: TData, vars: TVars) => QueryKey[]
   success?: string | ((data: TData, vars: TVars) => string | null)
   onSuccess?: (data: TData, vars: TVars) => void
+  onError?: (error: unknown, vars: TVars) => void
 }) {
   const { scope } = useTenantAccess()
   const client = useQueryClient()
@@ -30,6 +32,9 @@ export function useTenantMutation<TVars, TData>({
       const message = typeof success === 'function' ? success(data, vars) : success
       if (message) toast.success(message)
       onSuccess?.(data, vars)
+    },
+    onError: (error, vars) => {
+      onError?.(error, vars)
     },
   })
 }

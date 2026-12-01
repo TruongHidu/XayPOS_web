@@ -65,6 +65,47 @@ describe('protected request interceptor', () => {
     expect(refreshCalls).toBe(0)
     expect(getAccessToken()).toBe('valid-token')
   })
+  it('clears session immediately without refreshing on 401 ACCOUNT_INACTIVE for a deleted or disabled user', async () => {
+    let refreshCalls = 0
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: {
+        id: 'waiter-1',
+        restaurantId: 'r1',
+        restaurantCode: 'R1',
+        restaurantName: 'R',
+        name: 'Waiter',
+        email: 'waiter@example.com',
+        phone: null,
+        role: 'WAITER',
+        permissions: [],
+      },
+    })
+    setAccessToken('deleted-user-token')
+    server.use(
+      http.get('http://localhost:8080/api/v1/orders', () =>
+        HttpResponse.json(
+          {
+            success: false,
+            code: 'ACCOUNT_INACTIVE',
+            message: 'Account inactive',
+            fieldErrors: {},
+            timestamp: '2026-12-01T00:00:00Z',
+          },
+          { status: 401 },
+        ),
+      ),
+      http.post('http://localhost:8080/api/v1/auth/refresh', () => {
+        refreshCalls += 1
+        return HttpResponse.json({}, { status: 401 })
+      }),
+    )
+    await expect(api.get('/orders')).rejects.toBeTruthy()
+    expect(refreshCalls).toBe(0)
+    expect(getAccessToken()).toBeNull()
+    expect(useAuthStore.getState().status).toBe('unauthenticated')
+    expect(useAuthStore.getState().user).toBeNull()
+  })
   it('refreshes and retries deletion-preview when access token expired with UNAUTHORIZED', async () => {
     let refreshCalls = 0
     let previewCalls = 0

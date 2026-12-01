@@ -56,6 +56,7 @@ const permissionNames: Record<string, string> = {
   STAFF_CREATE: 'Thêm nhân viên',
   STAFF_UPDATE: 'Sửa thông tin nhân viên',
   STAFF_DISABLE: 'Khóa và mở khóa nhân viên',
+  STAFF_DELETE: 'Xóa nhân viên',
   STAFF_PERMISSION_MANAGE: 'Phân quyền nhân viên',
 }
 
@@ -95,13 +96,14 @@ export function groupPermissions(items: PermissionCatalogItem[]) {
 
 registerTenantErrors({
   INVALID_STAFF_RESPONSE: 'Dữ liệu nhân viên trả về không hợp lệ. Vui lòng tải lại.',
-  USER_NOT_FOUND: 'Không tìm thấy nhân viên.',
+  USER_NOT_FOUND: 'Không tìm thấy nhân viên hoặc tài khoản đã bị xóa.',
   EMAIL_EXISTS: 'Email này đã được dùng cho một tài khoản khác.',
   STAFF_ROLE_NOT_ALLOWED: 'Bạn không được gán vai trò này.',
   ROLE_NOT_FOUND: 'Vai trò không còn khả dụng.',
-  OWNER_ACCOUNT_PROTECTED: 'Không thể thay đổi tài khoản chủ quán.',
-  STAFF_SELF_MANAGEMENT_NOT_ALLOWED: 'Bạn không thể tự thay đổi tài khoản của mình tại đây.',
-  STAFF_TARGET_FORBIDDEN: 'Bạn không có quyền quản lý nhân viên này.',
+  OWNER_ACCOUNT_PROTECTED: 'Không thể thay đổi hoặc xóa tài khoản chủ quán.',
+  STAFF_SELF_MANAGEMENT_NOT_ALLOWED:
+    'Bạn không thể tự thay đổi hoặc xóa tài khoản của mình tại đây. Hãy dùng mục Cài đặt → Tài khoản của tôi.',
+  STAFF_TARGET_FORBIDDEN: 'Bạn không có quyền quản lý hoặc xóa tài khoản có vai trò này.',
   STAFF_LIMIT_REACHED: 'Đã đạt số nhân viên tối đa của gói dịch vụ. Khóa bớt nhân viên hoặc nâng cấp gói.',
   INVALID_STAFF_LIMIT_CONFIG: 'Cấu hình giới hạn nhân viên của gói chưa hợp lệ. Liên hệ hỗ trợ.',
   CONCURRENT_STAFF_UPDATE: 'Nhân viên vừa được cập nhật ở nơi khác. Tải lại để xem dữ liệu mới.',

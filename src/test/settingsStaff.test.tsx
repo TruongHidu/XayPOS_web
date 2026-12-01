@@ -6,8 +6,9 @@ import { SettingsPage } from '../features/settings/pages/SettingsPage'
 import { settingsApi } from '../features/settings/api/settingsApi'
 import { normalizeAccountName, transferAccountFormSchema } from '../features/settings/schemas'
 import { StaffPage } from '../features/staff/pages/StaffPage'
-import { canAssignStaffRole, canManageStaff, canStaff } from '../features/staff/policies/staffAccessPolicy'
+import { canAssignStaffRole, canDeleteStaff, canManageStaff, canStaff } from '../features/staff/policies/staffAccessPolicy'
 import { useAuthStore } from '../features/auth/store/authStore'
+import { useToastStore } from '../shared/ui/toast'
 import { base, failure, page } from './orderFixtures'
 import { dates, mids, renderPage, resetTenant, seedTenant, staffFixture } from './managementFixtures'
 import { server } from './server'
@@ -102,10 +103,36 @@ describe('staff policy', () => {
     seedTenant({ role: 'CASHIER', permissions: ['STAFF_VIEW'], features: ['STAFF_MANAGEMENT'] })
     expect(canStaff(accessOf(), 'STAFF_VIEW')).toBe(false)
   })
+
+  it('enforces STAFF_DELETE hierarchy for OWNER and MANAGER', () => {
+    seedTenant({ role: 'OWNER', permissions: ['STAFF_DELETE'], features: ['STAFF_MANAGEMENT'] })
+    const owner = accessOf()
+    expect(canDeleteStaff(owner, mids.staff, 'MANAGER')).toBe(true)
+    expect(canDeleteStaff(owner, mids.staff, 'WAITER')).toBe(true)
+    expect(canDeleteStaff(owner, mids.staff, 'KITCHEN')).toBe(true)
+    expect(canDeleteStaff(owner, mids.staff, 'CASHIER')).toBe(true)
+    expect(canDeleteStaff(owner, mids.staff, 'OWNER')).toBe(false)
+    expect(canDeleteStaff(owner, owner.user!.id, 'WAITER')).toBe(false)
+
+    seedTenant({ role: 'MANAGER', permissions: ['STAFF_DELETE'], features: ['STAFF_MANAGEMENT'] })
+    const managerWithDelete = accessOf()
+    expect(canDeleteStaff(managerWithDelete, mids.staff, 'WAITER')).toBe(true)
+    expect(canDeleteStaff(managerWithDelete, mids.staff, 'KITCHEN')).toBe(true)
+    expect(canDeleteStaff(managerWithDelete, mids.staff, 'CASHIER')).toBe(true)
+    expect(canDeleteStaff(managerWithDelete, mids.staff, 'MANAGER')).toBe(false)
+    expect(canDeleteStaff(managerWithDelete, mids.staff, 'OWNER')).toBe(false)
+    expect(canDeleteStaff(managerWithDelete, managerWithDelete.user!.id, 'WAITER')).toBe(false)
+
+    seedTenant({ role: 'MANAGER', permissions: ['STAFF_VIEW'], features: ['STAFF_MANAGEMENT'] })
+    expect(canDeleteStaff(accessOf(), mids.staff, 'WAITER')).toBe(false)
+
+    seedTenant({ role: 'OWNER', permissions: ['STAFF_DELETE'], features: [] })
+    expect(canDeleteStaff(accessOf(), mids.staff, 'WAITER')).toBe(false)
+  })
 })
 
 describe('staff page', () => {
-  const ownerPermissions = ['STAFF_VIEW', 'STAFF_CREATE', 'STAFF_UPDATE', 'STAFF_DISABLE', 'STAFF_PERMISSION_MANAGE', 'ORDER_VIEW', 'ORDER_CANCEL']
+  const ownerPermissions = ['STAFF_VIEW', 'STAFF_CREATE', 'STAFF_UPDATE', 'STAFF_DISABLE', 'STAFF_DELETE', 'STAFF_PERMISSION_MANAGE', 'ORDER_VIEW', 'ORDER_CANCEL']
   const features = ['STAFF_MANAGEMENT', 'STAFF_PERMISSION']
 
   it('creates a staff account with an assignable role', async () => {
@@ -200,5 +227,180 @@ describe('staff page', () => {
     expect(await within(confirm).findByRole('alert')).toHaveTextContent(
       'Nhân viên này đang có yêu cầu tự xóa tài khoản nên không thể kích hoạt lại.',
     )
+  })
+
+  it('hides delete button for self, OWNER, and users without STAFF_DELETE', async () => {
+    seedTenant({ role: 'OWNER', permissions: ownerPermissions, features })
+    const myId = useAuthStore.getState().user!.id
+    server.use(
+      http.get(base + '/staff', () =>
+        HttpResponse.json(
+          page([
+            staffFixture({ id: myId, name: 'Chính mình', email: 'me@example.com', role: { id: mids.role, code: 'OWNER', name: 'Owner' } }),
+            staffFixture({ id: mids.table2, name: 'Chủ quán khác', email: 'owner2@example.com', role: { id: mids.role, code: 'OWNER', name: 'Owner' } }),
+            staffFixture({ id: mids.staff, name: 'Lan', email: 'lan@example.com', role: { id: mids.role, code: 'WAITER', name: 'Waiter' } }),
+          ]),
+        ),
+      ),
+    )
+    renderPage(<StaffPage />, { path: '/app/staff' })
+    expect(await screen.findByText('Lan')).toBeInTheDocument()
+    const deleteButtons = screen.getAllByRole('button', { name: 'Xóa' })
+    expect(deleteButtons).toHaveLength(1)
+
+    cleanup()
+    seedTenant({ role: 'OWNER', permissions: ['STAFF_VIEW'], features })
+    renderPage(<StaffPage />, { path: '/app/staff' })
+    expect(await screen.findByText('Lan')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xóa' })).not.toBeInTheDocument()
+  })
+
+  it('permanently deletes a staff member with optional trimmed reason (no body) and omits blank reason', async () => {
+    seedTenant({ role: 'OWNER', permissions: ownerPermissions, features })
+    const requests: Array<{ url: string; body: string }> = []
+    let listCalls = 0
+    server.use(
+      http.get(base + '/staff', () => {
+        listCalls += 1
+        return HttpResponse.json(page([staffFixture()]))
+      }),
+      http.delete(base + '/staff/:id', async ({ request }) => {
+        requests.push({ url: request.url, body: await request.text() })
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage(<StaffPage />, { path: '/app/staff' })
+
+    // 1. Delete with trimmed reason
+    await user.click(await screen.findByRole('button', { name: 'Xóa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Xóa vĩnh viễn Lan?' })
+    expect(within(dialog).getByText(/xóa vĩnh viễn thông tin cá nhân/i)).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText(/Lý do xóa/), '  Nhân viên nghỉ việc  ')
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(new URL(requests[0].url).searchParams.get('reason')).toBe('Nhân viên nghỉ việc')
+    expect(requests[0].body).toBe('')
+    await waitFor(() => expect(listCalls).toBeGreaterThanOrEqual(2))
+    expect(useToastStore.getState().items.some((t) => t.message === 'Đã xóa vĩnh viễn nhân viên Lan.')).toBe(true)
+
+    // 2. Delete with whitespace-only reason omits query param
+    await user.click(await screen.findByRole('button', { name: 'Xóa' }))
+    const dialog2 = await screen.findByRole('dialog', { name: 'Xóa vĩnh viễn Lan?' })
+    await user.type(within(dialog2).getByLabelText(/Lý do xóa/), '   ')
+    await user.click(within(dialog2).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+
+    await waitFor(() => expect(requests).toHaveLength(2))
+    expect(new URL(requests[1].url).searchParams.has('reason')).toBe(false)
+    expect(requests[1].body).toBe('')
+  })
+
+  it('steps back to previous page when deleting the last item on page > 0', async () => {
+    seedTenant({ role: 'OWNER', permissions: ownerPermissions, features })
+    const pagesRequested: string[] = []
+    server.use(
+      http.get(base + '/staff', ({ request }) => {
+        const currentPage = new URL(request.url).searchParams.get('page') ?? '0'
+        pagesRequested.push(currentPage)
+        return HttpResponse.json({
+          content: [staffFixture()],
+          page: Number(currentPage),
+          size: 20,
+          totalElements: 21,
+          totalPages: 2,
+        })
+      }),
+      http.delete(base + '/staff/:id', () => new HttpResponse(null, { status: 204 })),
+    )
+    const user = userEvent.setup()
+    renderPage(<StaffPage />, { path: '/app/staff', entry: '/app/staff?page=1' })
+
+    await user.click(await screen.findByRole('button', { name: 'Xóa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Xóa vĩnh viễn Lan?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+
+    await waitFor(() => expect(pagesRequested).toContain('0'))
+  })
+
+  it('invalidates staff list on 404 USER_NOT_FOUND and shows mapped 403 errors inside delete dialog', async () => {
+    seedTenant({ role: 'OWNER', permissions: ownerPermissions, features })
+    let listCalls = 0
+    let deleteAttempt = 0
+    server.use(
+      http.get(base + '/staff', () => {
+        listCalls += 1
+        return HttpResponse.json(page([staffFixture()]))
+      }),
+      http.delete(base + '/staff/:id', () => {
+        deleteAttempt += 1
+        if (deleteAttempt === 1) return failure('USER_NOT_FOUND', 404)
+        if (deleteAttempt === 2) return failure('OWNER_ACCOUNT_PROTECTED', 403)
+        if (deleteAttempt === 3) return failure('STAFF_TARGET_FORBIDDEN', 403)
+        return failure('FORBIDDEN', 403)
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage(<StaffPage />, { path: '/app/staff' })
+    await user.click(await screen.findByRole('button', { name: 'Xóa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Xóa vĩnh viễn Lan?' })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Không tìm thấy nhân viên hoặc tài khoản đã bị xóa.')
+    await waitFor(() => expect(listCalls).toBeGreaterThanOrEqual(2))
+
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Không thể thay đổi hoặc xóa tài khoản chủ quán.')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Bạn không có quyền quản lý hoặc xóa tài khoản có vai trò này.')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Bạn không có quyền thực hiện thao tác này.')
+  })
+
+  it('renders STAFF_DELETE in Vietnamese in StaffPermissionsDrawer and lets OWNER grant it to MANAGER', async () => {
+    seedTenant({ role: 'OWNER', permissions: ownerPermissions, features })
+    let savedOverrides: unknown
+    server.use(
+      http.get(base + '/staff', () =>
+        HttpResponse.json(page([staffFixture({ name: 'Quản lý A', role: { id: mids.recipe, code: 'MANAGER', name: 'Manager' } })])),
+      ),
+      http.get(base + '/staff/permissions', () =>
+        HttpResponse.json([
+          { code: 'STAFF_VIEW', module: 'STAFF', name: 'View staff', description: null },
+          { code: 'STAFF_DELETE', module: 'STAFF', name: 'Delete staff', description: null },
+        ]),
+      ),
+      http.get(base + '/staff/:id/permissions', () =>
+        HttpResponse.json({
+          staffId: mids.staff,
+          roleCode: 'MANAGER',
+          rolePermissions: ['STAFF_VIEW'],
+          grants: [],
+          denies: [],
+          effectivePermissions: ['STAFF_VIEW'],
+        }),
+      ),
+      http.put(base + '/staff/:id/permissions', async ({ request }) => {
+        savedOverrides = await request.json()
+        return HttpResponse.json({
+          staffId: mids.staff,
+          roleCode: 'MANAGER',
+          rolePermissions: ['STAFF_VIEW'],
+          grants: ['STAFF_DELETE'],
+          denies: [],
+          effectivePermissions: ['STAFF_VIEW', 'STAFF_DELETE'],
+        })
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage(<StaffPage />, { path: '/app/staff' })
+    await user.click(await screen.findByRole('button', { name: 'Phân quyền' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Phân quyền: Quản lý A' })
+    const deletePerm = await within(drawer).findByRole('radiogroup', { name: 'Xóa nhân viên' })
+    await user.click(within(deletePerm).getByRole('radio', { name: 'Cho phép' }))
+    await user.click(within(drawer).getByRole('button', { name: 'Lưu phân quyền' }))
+    await waitFor(() => expect(savedOverrides).toEqual({ grants: ['STAFF_DELETE'], denies: [] }))
   })
 })

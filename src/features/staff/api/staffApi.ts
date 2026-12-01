@@ -1,4 +1,4 @@
-import { enc, tenantGet, tenantSend } from '../../../shared/api/tenantApi'
+import { enc, tenantGet, tenantSend, tenantSendVoid } from '../../../shared/api/tenantApi'
 import { tenantKeys } from '../../../shared/api/tenantKeys'
 import {
   permissionCatalogSchema,
@@ -37,6 +37,13 @@ export const staffApi = {
     tenantSend(scope, 'patch', `/staff/${enc(id)}`, form, staffMemberSchema, { code: CODE }),
   setStatus: (scope: string, id: string, active: boolean, reason?: string) =>
     tenantSend(scope, 'patch', `/staff/${enc(id)}/status`, active ? { active } : { active, reason }, staffMemberSchema, { code: CODE }),
+  /** Permanently deletes and anonymizes the staff account (204 No Content). */
+  remove: (scope: string, id: string, reason?: string) => {
+    const trimmed = reason?.trim()
+    return tenantSendVoid(scope, 'delete', `/staff/${enc(id)}`, {
+      params: trimmed ? { reason: trimmed } : undefined,
+    })
+  },
   catalog: (scope: string, signal?: AbortSignal) =>
     tenantGet(scope, '/staff/permissions', permissionCatalogSchema, { signal, code: CODE }),
   permissions: (scope: string, id: string, signal?: AbortSignal) =>

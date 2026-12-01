@@ -23,3 +23,7 @@ export function canAssignStaffRole(a: TenantAccess, roleCode: string) {
 export function canManageStaff(a: TenantAccess, permission: string, staffId: string, roleCode: string) {
   return canStaff(a, permission) && a.user?.id !== staffId && canAssignStaffRole(a, roleCode)
 }
+
+export function canDeleteStaff(a: TenantAccess, staffId: string, roleCode: string) {
+  return canManageStaff(a, 'STAFF_DELETE', staffId, roleCode)
+}

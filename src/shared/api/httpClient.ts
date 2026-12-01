@@ -78,10 +78,17 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const config = error.config as RetryConfig | undefined
   const path = config?.url ?? ''
   const normalized = normalizeApiError(error)
+  const isAuthPath = authPaths.some((item) => path.includes(item))
+  if (!isAuthPath && error.response?.status === 401 && normalized.code === 'ACCOUNT_INACTIVE') {
+    await import('../../features/auth/store/authStore').then(({ useAuthStore }) => {
+      useAuthStore.getState().clearSession()
+    })
+    return Promise.reject(error)
+  }
   const shouldRefresh = Boolean(
     config &&
     !config._retry &&
-    !authPaths.some((item) => path.includes(item)) &&
+    !isAuthPath &&
     (error.response?.status === 401 || isAuthenticationStyle403(error)) &&
     !nonRefreshCodes.has(normalized.code),
   )

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { LEGAL_CONFIG, parseLegalLang, type LegalLang } from '../../legal/legalConfig'
 import { authApi } from '../api/authApi'
 import { loginSchema, type LoginFormValues } from '../api/authSchemas'
 import { AuthLayout } from '../components/AuthLayout'
@@ -35,6 +36,13 @@ interface PendingRecoveryState {
 export function AccountDeletionPage() {
   const location = useLocation()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const policyLang: LegalLang = parseLegalLang(searchParams.get('lang'))
+  const setPolicyLang = (next: LegalLang) => {
+    const updated = new URLSearchParams(searchParams)
+    updated.set('lang', next)
+    setSearchParams(updated, { replace: true })
+  }
   const routeState = (location.state as AccountDeletionRouteState | null) ?? null
 
   const status = useAuthStore((state) => state.status)
@@ -303,14 +311,62 @@ export function AccountDeletionPage() {
       wide
     >
       <div className="account-deletion-policy-note">
-        <p>
-          <strong>Chính sách xóa tài khoản & dữ liệu:</strong> Sau khi xác nhận xóa, tài khoản bị khóa truy cập ngay
-          lập tức và sẽ được xóa/ẩn danh vĩnh viễn sau <strong>30 ngày ân hạn</strong>.
-        </p>
-        <p>
-          Thông tin định danh cá nhân (họ tên, email, số điện thoại, thông tin đăng nhập) sẽ bị xóa/ẩn danh; dữ liệu kế
-          toán, hóa đơn và nhật ký kiểm toán được giữ ở dạng ẩn danh theo quy định pháp lý. Nếu tài khoản đang chờ xóa,
-          bạn có thể đăng nhập tại đây để hủy yêu cầu và khôi phục.
+        <div className="account-deletion-policy-header">
+          <strong>
+            {policyLang === 'en' ? 'Account & Data Deletion Policy' : 'Chính sách xóa tài khoản & dữ liệu'}
+          </strong>
+          <div className="account-deletion-lang-toggle" role="group" aria-label="Policy language">
+            <button
+              type="button"
+              aria-pressed={policyLang === 'vi'}
+              onClick={() => setPolicyLang('vi')}
+            >
+              VI
+            </button>
+            <button
+              type="button"
+              aria-pressed={policyLang === 'en'}
+              onClick={() => setPolicyLang('en')}
+            >
+              EN
+            </button>
+          </div>
+        </div>
+        {policyLang === 'en' ? (
+          <>
+            <p>
+              After confirmation, your {LEGAL_CONFIG.appName} account is locked immediately across all devices and will
+              be permanently deleted/anonymized after a <strong>{LEGAL_CONFIG.gracePeriodDays}-day grace period</strong>
+              .
+            </p>
+            <p>
+              Personal identifiers (full name, email, phone number, login credentials) are deleted/anonymized, while
+              invoices, accounting records, and audit logs are retained in anonymized form for legal compliance. If your
+              account is pending deletion, sign in below within {LEGAL_CONFIG.gracePeriodDays} days to cancel and
+              restore it.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              Sau khi xác nhận xóa, tài khoản bị khóa truy cập ngay lập tức và sẽ được xóa/ẩn danh vĩnh viễn sau{' '}
+              <strong>{LEGAL_CONFIG.gracePeriodDays} ngày ân hạn</strong>.
+            </p>
+            <p>
+              Thông tin định danh cá nhân (họ tên, email, số điện thoại, thông tin đăng nhập) sẽ bị xóa/ẩn danh; dữ liệu
+              kế toán, hóa đơn và nhật ký kiểm toán được giữ ở dạng ẩn danh theo quy định pháp lý. Nếu tài khoản đang
+              chờ xóa, bạn có thể đăng nhập tại đây để hủy yêu cầu và khôi phục.
+            </p>
+          </>
+        )}
+        <p className="account-deletion-legal-links">
+          <Link to={`/privacy-policy?lang=${policyLang}`}>
+            {policyLang === 'en' ? 'Privacy Policy' : 'Chính sách quyền riêng tư'}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link to={`/terms?lang=${policyLang}`}>
+            {policyLang === 'en' ? 'Terms of Use' : 'Điều khoản sử dụng'}
+          </Link>
         </p>
       </div>
 

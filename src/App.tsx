@@ -33,6 +33,8 @@ import { StatusPage } from './shared/components/StatusPage'
 import { defaultRouteForUser } from './shared/utils/routing'
 import { OrderRuntimeBoundary } from './features/order/components/OrderRuntimeBoundary'
 import { LandingPage } from './features/marketing/pages/LandingPage'
+import { PrivacyPolicyPage } from './features/legal/pages/PrivacyPolicyPage'
+import { TermsOfUsePage } from './features/legal/pages/TermsOfUsePage'
 import { OnboardingPage } from './features/onboarding/pages/OnboardingPage'
 import { PurchasePage } from './features/onboarding/pages/PurchasePage'
 
@@ -85,8 +87,10 @@ function AdminDefaultRedirect() {
 export default function App({ realtimeRuntime }: { realtimeRuntime?: RealtimeRuntime } = {}) {
   return (
     <Routes>
-      {/* === LANDING — outside AuthBootstrap so visitors never see the session loading screen === */}
+      {/* === LANDING & LEGAL — outside AuthBootstrap so visitors never see the session loading screen === */}
       <Route path="/" element={<LandingPage />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsOfUsePage />} />
 
       {/* === PUBLIC QR MENU — outside AuthBootstrap === */}
       <Route element={<QrMenuLayout />}>

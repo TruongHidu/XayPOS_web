@@ -233,6 +233,51 @@
   line-height: 1.5;
 }
 
+.account-deletion-policy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.account-deletion-lang-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #d9e2ec;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.account-deletion-lang-toggle button {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #627d98;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-deletion-lang-toggle button[aria-pressed='true'] {
+  background: #e8f1fb;
+  color: #0863be;
+}
+
+.account-deletion-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+.account-deletion-legal-links a {
+  color: #0863be;
+  font-weight: 600;
+}
+
 @media (max-width: 560px) {
   .account-deletion-facts {
     grid-template-columns: 1fr;

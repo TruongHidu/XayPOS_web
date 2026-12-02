@@ -163,6 +163,10 @@ export function RegisterPage() {
         {captchaWidgetProps && <TurnstileWidget ref={captchaWidgetRef} {...captchaWidgetProps} />}
         {captchaFailed && <span className="field-error" role="alert">Không tải được bước xác minh. Vui lòng tải lại trang.</span>}
         <button className="brand-button brand-button-primary brand-button-block brand-button-large" type="submit" disabled={isSubmitting || (captchaRequired && !captchaToken)}>{isSubmitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>
+        <p className="auth-legal-note">
+          Bằng việc tạo tài khoản, bạn đồng ý với <Link to="/terms">Điều khoản sử dụng</Link> và{' '}
+          <Link to="/privacy-policy">Chính sách quyền riêng tư</Link> của Xây POS.
+        </p>
       </form>
       <p className="auth-switch">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
     </AuthLayout>

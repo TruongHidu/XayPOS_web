@@ -10,6 +10,8 @@
 .auth-mobile-logo { display: none; margin-bottom: 28px; }
 .auth-switch { margin: 20px 0 0; color: var(--brand-muted); font-size: 14px; text-align: center; }
 .auth-switch a { color: var(--brand-primary-hover); font-weight: 700; }
+.auth-legal-note { margin: 12px 0 0; color: var(--brand-muted); font-size: 12px; line-height: 1.5; text-align: center; }
+.auth-legal-note a { color: var(--brand-primary-hover); font-weight: 600; }
 .auth-group-title { margin: 22px 0 10px; color: var(--brand-muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .auth-group-title:first-of-type { margin-top: 0; }
 .auth-optional { color: var(--brand-muted); font-weight: 400; }

@@ -254,6 +254,47 @@ describe('Ghi nhận khoản chi', () => {
     await waitFor(() => expect(bodies).toHaveLength(1))
     expect(bodies[0]).toMatchObject({ categoryCode: 'INGREDIENT_PURCHASE', amount: 700000, stockDocumentId: D })
   })
+
+  it('disables 0 VND receipts in picker and enforces remaining allowable amount', async () => {
+    seedCashbook()
+    const zeroReceipt = receipt({
+      stockDocumentId: '13000000-0000-4000-8000-000000000003',
+      documentCode: 'PN-ZERO',
+      totalCost: 0,
+      recordedExpenseAmountAllTime: 0,
+    })
+    const partialReceipt = receipt({
+      stockDocumentId: '13000000-0000-4000-8000-000000000004',
+      documentCode: 'PN-PART',
+      totalCost: 700_000,
+      linkedPostedExpenseCount: 1,
+      recordedExpenseAmountAllTime: 500_000,
+    })
+    server.use(
+      http.get(base + '/cashbook/stock-receipts', () => HttpResponse.json({ meta, data: page([zeroReceipt, partialReceipt]) })),
+      ...cashbookReads(),
+    )
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('button', { name: /Ghi nhận chi/ }))
+    const drawer = await screen.findByRole('dialog', { name: 'Ghi nhận khoản chi' })
+    await user.click(within(drawer).getByRole('button', { name: /Chọn phiếu nhập/ }))
+    const picker = await screen.findByRole('dialog', { name: 'Chọn phiếu nhập kho' })
+    const zeroBtn = await within(picker).findByRole('button', { name: /PN-ZERO/ })
+    expect(zeroBtn).toBeDisabled()
+    expect(within(zeroBtn).getByText('Phiếu nhập 0đ không thể tạo phiếu chi')).toBeInTheDocument()
+
+    await user.click(within(picker).getByRole('button', { name: /PN-PART/ }))
+    expect(within(drawer).getByText('Còn được phép chi')).toBeInTheDocument()
+    await user.click(within(drawer).getByRole('button', { name: 'Dùng số tiền còn lại được phép chi' }))
+    expect(within(drawer).getByLabelText(/Số tiền đã chi/)).toHaveValue('200.000')
+    // Exceeding remaining limit shows validation error
+    const amountInput = within(drawer).getByLabelText(/Số tiền đã chi/)
+    await user.clear(amountInput)
+    await user.type(amountInput, '300000')
+    await user.click(within(drawer).getByRole('button', { name: 'Ghi nhận chi' }))
+    expect(await within(drawer).findByText(/vượt quá hạn mức còn lại được phép chi/)).toBeInTheDocument()
+  })
 })
 
 describe('Phiếu chi', () => {

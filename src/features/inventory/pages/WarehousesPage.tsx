@@ -17,6 +17,7 @@ import { InventorySubNav } from '../components/InventoryCommon'
 import { useWarehouses } from '../hooks/useWarehouses'
 import { canInventory } from '../policies/inventoryAccessPolicy'
 import type { Warehouse } from '../schemas'
+import '../utils/inventoryLabels'
 import '../inventory.css'
 
 const formSchema = z.object({
@@ -143,12 +144,15 @@ export function WarehousesPage() {
           message={
             dialog.kind === 'default'
               ? 'Đơn mới sẽ giữ và trừ hàng ở kho này. Hàng đang giữ cho đơn cũ vẫn ở kho cũ.'
-              : 'Chỉ tắt/xóa được kho không còn tồn và không giữ hàng cho đơn nào. Mã kho không dùng lại được sau khi xóa.'
+              : 'Chỉ tắt/xóa được kho không còn tồn, không giữ hàng cho đơn, không có phiếu kho nháp và không đang kiểm kho. Mã kho không dùng lại được sau khi xóa.'
           }
           busy={action.isPending}
           error={action.error ? tenantError(action.error).message : null}
           onConfirm={() => action.mutate(dialog)}
-          onCancel={() => setDialog(null)}
+          onCancel={() => {
+            action.reset()
+            setDialog(null)
+          }}
         />
       )}
     </div>

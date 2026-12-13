@@ -15,6 +15,7 @@ import { menuAdminApi, menuKeys } from '../api/menuAdminApi'
 import { ingredientCriteriaDefaults, ingredientCriteriaSchema, type Ingredient, type IngredientCriteria } from '../adminSchemas'
 import { canIngredient } from '../policies/menuAccessPolicy'
 import { IngredientDrawer } from './IngredientDrawer'
+import '../utils/menuLabels'
 
 type Dialog = { kind: 'create' } | { kind: 'edit'; ingredient: Ingredient } | { kind: 'delete'; ingredient: Ingredient } | null
 
@@ -170,7 +171,10 @@ export function IngredientsTab() {
           busy={remove.isPending}
           error={remove.error ? tenantError(remove.error).message : null}
           onConfirm={() => remove.mutate(dialog.ingredient)}
-          onCancel={() => setDialog(null)}
+          onCancel={() => {
+            remove.reset()
+            setDialog(null)
+          }}
         />
       )}
     </div>

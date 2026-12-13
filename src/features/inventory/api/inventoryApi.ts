@@ -59,13 +59,23 @@ export function dayStartIso(day: string, end = false) {
   return date.toISOString()
 }
 
+export const MAX_STOCK_DOCUMENT_LINES = 100
+/** Exclusive upper bounds matching DB DECIMAL(16,2) (< 1e14) and DECIMAL(18,2) (< 1e16). */
+export const LINE_TOTAL_COST_LIMIT_EXCLUSIVE = 1e14
+export const DOCUMENT_TOTAL_COST_LIMIT_EXCLUSIVE = 1e16
+
 export interface DocumentLineInput {
   itemId: string
   quantity: number
-  unitCost?: number
+  unitCost?: number | null
+  allowZeroCost?: boolean
   adjustmentDirection?: 'INCREASE' | 'DECREASE'
   note?: string
 }
+
+export type StockDocumentLineInput = DocumentLineInput
+export type StockDocumentAddItem = DocumentLineInput
+export type StockDocumentUpdateItem = Omit<DocumentLineInput, 'itemId'>
 
 export const inventoryApi = {
   // ── Warehouses ────────────────────────────────────────

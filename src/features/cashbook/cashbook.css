@@ -54,7 +54,9 @@
   text-align: left;
   cursor: pointer;
 }
-.cb-picker-list button:hover, .cb-picker-list button:focus-visible { border-color: var(--pos-primary, #0863be); }
+.cb-picker-list button:hover:not(:disabled), .cb-picker-list button:focus-visible:not(:disabled) { border-color: var(--pos-primary, #0863be); }
+.cb-picker-list button:disabled { opacity: 0.6; cursor: not-allowed; background: var(--pos-surface-muted, #f8fafc); }
+.cb-picker-note { color: var(--pos-danger, #dc2626); }
 .cb-picker-amounts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
 .cb-picker-amounts small { color: var(--pos-text-muted); font-size: 12px; }
 

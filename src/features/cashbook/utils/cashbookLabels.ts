@@ -48,4 +48,7 @@ registerTenantErrors({
   CONCURRENT_CASHBOOK_UPDATE: 'Phiếu chi vừa được người khác thay đổi. Hãy tải lại rồi thử lại.',
   INVALID_STOCK_RECEIPT_LINK: 'Chỉ liên kết được phiếu nhập kho đã xác nhận, với danh mục "Mua nguyên liệu".',
   STOCK_RECEIPT_CURRENCY_MISMATCH: 'Tiền tệ của phiếu nhập khác tiền tệ của khoản chi.',
+  STOCK_RECEIPT_ZERO_TOTAL: 'Không thể tạo phiếu chi liên kết với phiếu nhập có tổng giá trị bằng 0.',
+  CASHBOOK_EXPENSE_EXCEEDS_RECEIPT_TOTAL:
+    'Tổng số tiền chi vượt quá tổng giá trị của phiếu nhập kho liên kết. Nếu muốn ghi lại khoản chi đã nhập nhầm, hãy hủy phiếu chi cũ trước.',
 })

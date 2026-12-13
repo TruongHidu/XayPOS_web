@@ -14,8 +14,7 @@ import { cashbookApi, cashbookKeys } from '../api/cashbookApi'
 import { useExpenseCategories } from '../hooks/useCashbook'
 import { canLinkStockReceipt } from '../policies/cashbookAccessPolicy'
 import type { CashbookPaymentMethod, CreateExpenseBody, Expense, StockReceipt } from '../schemas'
-import { INGREDIENT_PURCHASE, methodLabels } from '../utils/cashbookLabels'
-import { receiptCost } from '../utils/cashbookLabels'
+import { cashMoney, INGREDIENT_PURCHASE, methodLabels, receiptCost } from '../utils/cashbookLabels'
 import { ReceiptPickerDialog } from './ReceiptPickerDialog'
 import { RecordedAmount } from './ReceiptsTab'
 
@@ -50,6 +49,11 @@ export function ExpenseFormDrawer({ initialReceipt, onClose, onCreated }: { init
   const [replayedVoid, setReplayedVoid] = useState<Expense | null>(null)
   const keys = useRef(new Map<string, string>())
 
+  const isZeroReceipt = !!receipt && receipt.totalCost <= 0
+  const receiptCurrency = receipt?.currencyStatus === 'KNOWN' ? receipt.currencyCode : null
+  const remaining = receipt && receipt.recordedExpenseAmountAllTime !== null ? Math.max(0, receipt.totalCost - receipt.recordedExpenseAmountAllTime) : null
+  const suggestedAmount = receipt && !isZeroReceipt ? (remaining !== null ? remaining : receipt.totalCost) : null
+
   const body: CreateExpenseBody = {
     categoryCode,
     amount: amount ?? 0,
@@ -61,8 +65,14 @@ export function ExpenseFormDrawer({ initialReceipt, onClose, onCreated }: { init
     ...(note.trim() ? { note: note.trim() } : {}),
   }
   const errors = {
+    receipt: isZeroReceipt ? 'Phiếu nhập 0đ không thể tạo phiếu chi.' : undefined,
     category: categoryCode ? undefined : 'Chọn danh mục chi.',
-    amount: amount && amount > 0 ? undefined : 'Nhập số tiền lớn hơn 0.',
+    amount:
+      !amount || amount <= 0
+        ? 'Nhập số tiền lớn hơn 0.'
+        : receipt && remaining !== null && amount > remaining
+          ? `Số tiền vượt quá hạn mức còn lại được phép chi (${cashMoney(remaining, receiptCurrency)}).`
+          : undefined,
     expenseAt: !expenseAt ? 'Chọn thời điểm đã chi.' : inFuture(expenseAt) ? 'Không chọn thời điểm trong tương lai.' : undefined,
   }
   const invalid = Object.values(errors).some(Boolean)
@@ -164,13 +174,33 @@ export function ExpenseFormDrawer({ initialReceipt, onClose, onCreated }: { init
                       <RecordedAmount row={receipt} />
                     </dd>
                   </div>
+                  {remaining !== null && (
+                    <div>
+                      <dt>Còn được phép chi</dt>
+                      <dd>{cashMoney(remaining, receiptCurrency)}</dd>
+                    </div>
+                  )}
                 </dl>
-                {receipt.currencyStatus === 'KNOWN' && (
-                  <button type="button" className="button button-small button-ghost" onClick={() => setAmount(receipt.totalCost)}>
-                    Dùng giá trị phiếu làm số tiền
-                  </button>
+                {isZeroReceipt ? (
+                  <Notice tone="warning">Phiếu nhập 0đ không thể tạo phiếu chi.</Notice>
+                ) : remaining === 0 ? (
+                  <Notice tone="warning">
+                    Phiếu nhập này đã ghi chi đủ tổng giá trị. Nếu muốn ghi lại khoản chi đã nhập nhầm, cần Hủy (VOID) phiếu chi cũ trước để giải phóng hạn mức.
+                  </Notice>
+                ) : (
+                  receipt.currencyStatus === 'KNOWN' &&
+                  suggestedAmount !== null &&
+                  suggestedAmount > 0 && (
+                    <button type="button" className="button button-small button-ghost" onClick={() => setAmount(suggestedAmount)}>
+                      {receipt.recordedExpenseAmountAllTime && receipt.recordedExpenseAmountAllTime > 0
+                        ? 'Dùng số tiền còn lại được phép chi'
+                        : 'Dùng giá trị phiếu làm số tiền'}
+                    </button>
+                  )
                 )}
-                <p className="form-hint">Số tiền là số đã thực trả; có thể khác giá trị phiếu nếu trả một phần hoặc có chiết khấu.</p>
+                <p className="form-hint">
+                  Số tiền là số đã thực trả (tối đa không vượt quá giá trị phiếu nhập). Nếu muốn ghi lại khoản chi đã nhập nhầm, cần Hủy (VOID) phiếu chi cũ trước để giải phóng hạn mức của phiếu nhập.
+                </p>
               </>
             ) : (
               <button type="button" className="button button-ghost" onClick={() => setPicking(true)}>

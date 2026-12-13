@@ -84,7 +84,8 @@ export function ReceiptsTab({
               type="button"
               className="button button-small button-primary"
               aria-label={`Ghi nhận chi cho phiếu ${row.documentCode}`}
-              title="Ghi nhận khoản chi cho phiếu nhập này"
+              disabled={row.totalCost <= 0}
+              title={row.totalCost <= 0 ? 'Phiếu nhập 0đ không thể tạo phiếu chi' : 'Ghi nhận khoản chi cho phiếu nhập này'}
               onClick={() => onRecord(row)}
             >
               Ghi chi

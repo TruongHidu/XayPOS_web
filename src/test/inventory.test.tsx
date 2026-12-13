@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw'
 import { BalancesPage } from '../features/inventory/pages/BalancesPage'
 import { DocumentCreatePage } from '../features/inventory/pages/DocumentCreatePage'
 import { DocumentDetailPage } from '../features/inventory/pages/DocumentDetailPage'
+import { WarehousesPage } from '../features/inventory/pages/WarehousesPage'
 import { AlertsPage, AlertDetailPage } from '../features/inventory/pages/AlertsPage'
 import { AuditDetailPage } from '../features/inventory/pages/AuditDetailPage'
 import {
@@ -154,8 +155,9 @@ describe('stock documents', () => {
     })
     expect(await screen.findByText('Thịt bò')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText(/^Kho/)).toHaveValue(W))
-    await user.type(screen.getByLabelText('Số lượng'), '1000')
-    expect(screen.getByText(/đơn giá 0 đ/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/^Số lượng/), '1000')
+    expect(screen.getByText('Vui lòng nhập đơn giá nhập kho.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeDisabled()
     await user.type(screen.getByLabelText(/Đơn giá/), '250')
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     expect(await screen.findByText(/Chưa rõ phiếu đã được lưu hay chưa/)).toBeInTheDocument()
@@ -164,6 +166,78 @@ describe('stock documents', () => {
     expect(keys[0]).toBeTruthy()
     expect(keys[1]).toBe(keys[0])
     expect(bodies[0]).toEqual({ documentType: 'RECEIPT', warehouseId: W, items: [{ itemId: I, quantity: 1000, unitCost: 250 }] })
+  })
+
+  it('requires explicit confirmation for 0 VND receipt lines and sends allowZeroCost: true', async () => {
+    seedTenant({ permissions: ['INVENTORY_VIEW', 'INVENTORY_RECEIVE'], features: allFeatures })
+    const bodies: unknown[] = []
+    server.use(
+      http.get(base + '/inventory/warehouses', () => HttpResponse.json(page([warehouse]))),
+      http.post(base + '/inventory/stock-documents', async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json(doc({ totalCost: 0 }), { status: 201 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage(<DocumentCreatePage />, {
+      path: '/app/inventory/stock-documents/new',
+      entry: `/app/inventory/stock-documents/new?type=RECEIPT&itemId=${I}&name=Th%E1%BB%8Bt%20b%C3%B2&unit=g`,
+    })
+    expect(await screen.findByText('Thịt bò')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText(/^Kho/)).toHaveValue(W))
+    await user.type(screen.getByLabelText(/^Số lượng/), '500')
+    await user.type(screen.getByLabelText(/Đơn giá/), '0')
+    const checkbox = screen.getByRole('checkbox', { name: /Xác nhận nhập giá 0đ/ })
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeDisabled()
+    await user.click(checkbox)
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual({
+      documentType: 'RECEIPT',
+      warehouseId: W,
+      items: [{ itemId: I, quantity: 500, unitCost: 0, allowZeroCost: true }],
+    })
+  })
+
+  it('allows blank unitCost on ISSUE documents so backend fills current cost price', async () => {
+    seedTenant({ permissions: ['INVENTORY_VIEW', 'INVENTORY_ISSUE'], features: allFeatures })
+    const bodies: unknown[] = []
+    server.use(
+      http.get(base + '/inventory/warehouses', () => HttpResponse.json(page([warehouse]))),
+      http.post(base + '/inventory/stock-documents', async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json(doc({ documentType: 'ISSUE' }), { status: 201 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage(<DocumentCreatePage />, {
+      path: '/app/inventory/stock-documents/new',
+      entry: `/app/inventory/stock-documents/new?type=ISSUE&itemId=${I}&name=Th%E1%BB%8Bt%20b%C3%B2&unit=g`,
+    })
+    expect(await screen.findByText('Thịt bò')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText(/^Kho/)).toHaveValue(W))
+    expect(screen.getByPlaceholderText('Tự lấy theo giá vốn hiện tại')).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/^Số lượng/), '100')
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toEqual({ documentType: 'ISSUE', warehouseId: W, items: [{ itemId: I, quantity: 100 }] })
+  })
+
+  it('shows clear 409 error when disabling a warehouse with draft documents', async () => {
+    seedTenant({ permissions: ['INVENTORY_VIEW', 'WAREHOUSE_UPDATE'], features: allFeatures })
+    const secondary = { id: '10000000-0000-4000-8000-000000000002', code: 'KHO-PHU', name: 'Kho phụ', isDefault: false, active: true, version: 1, ...dates }
+    server.use(
+      http.get(base + '/inventory/warehouses', () => HttpResponse.json(page([warehouse, secondary]))),
+      http.patch(base + '/inventory/warehouses/:id/status', () => failure('WAREHOUSE_HAS_DRAFT_DOCUMENTS', 409)),
+    )
+    const user = userEvent.setup()
+    renderPage(<WarehousesPage />, { path: '/app/inventory/warehouses' })
+    const row = (await screen.findByText('Kho phụ')).closest('tr')!
+    await user.click(within(row).getByRole('button', { name: 'Tắt' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Tắt kho' }))
+    expect(await within(dialog).findByText(/vẫn còn phiếu kho ở trạng thái Nháp/)).toBeInTheDocument()
   })
 
   it('confirms a draft and keeps audit-generated documents read-only', async () => {

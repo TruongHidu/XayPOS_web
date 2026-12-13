@@ -58,7 +58,17 @@ export function WarehouseFilter({
 }
 
 /** Search over tracked stock items: ingredients and direct-stock menu items. */
-export function StockItemPicker({ onPick, exclude }: { onPick: (item: StockItem) => void; exclude?: Set<string> }) {
+export function StockItemPicker({
+  onPick,
+  exclude,
+  disabled,
+  disabledTitle,
+}: {
+  onPick: (item: StockItem) => void
+  exclude?: Set<string>
+  disabled?: boolean
+  disabledTitle?: string
+}) {
   const { scope } = useTenantAccess()
   return (
     <AsyncPicker<StockItem>
@@ -68,6 +78,8 @@ export function StockItemPicker({ onPick, exclude }: { onPick: (item: StockItem)
       search={async (q, signal) => (await inventoryApi.stockItems(scope!, q, signal)).content}
       rowKey={(row) => row.itemId}
       exclude={exclude}
+      disabled={disabled}
+      disabledTitle={disabledTitle}
       emptyText="Không có hàng phù hợp. Chỉ nguyên liệu bật “Theo dõi tồn kho” và món trừ kho trực tiếp mới xuất hiện."
       renderRow={(row) => (
         <>

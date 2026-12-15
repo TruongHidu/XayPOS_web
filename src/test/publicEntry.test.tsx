@@ -11,7 +11,7 @@ import { queryClient } from '../shared/api/queryClient'
 import type { AuthUser, RegisterRestaurantRequest, UserRole } from '../shared/types/auth'
 import { postLoginRoute } from '../shared/utils/routing'
 import { API, apiError, catalog, onboardingOwner, onboardingStatus, restaurantProfile } from './onboardingFixtures'
-import { server } from './server'
+import { adminUser, server } from './server'
 
 const renderApp = (entry: string) =>
   render(
@@ -47,14 +47,32 @@ describe('landing page', () => {
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login')
   })
 
-  it('stays on the landing page for signed-in users and swaps the CTA', async () => {
+  it('stays on the landing page for signed-in users and swaps the CTA to the role home', async () => {
     server.use(...onboardingHandlers)
     useAuthStore.setState({ status: 'authenticated', user: onboardingOwner, entitlementState: 'inactive' })
     renderApp('/')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Quản lý nhà hàng')
-    expect(screen.getAllByRole('link', { name: 'Vào ứng dụng' })[0]).toHaveAttribute('href', '/app')
+    expect(screen.getAllByRole('link', { name: 'Vào ứng dụng' })[0]).toHaveAttribute('href', '/app/home')
+    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Đăng nhập' })).not.toBeInTheDocument()
     await screen.findByRole('heading', { name: 'Pro' })
+  })
+
+  it('points SUPER_ADMIN on the landing page to the admin dashboard instead of /app', async () => {
+    server.use(...onboardingHandlers)
+    useAuthStore.setState({ status: 'authenticated', user: adminUser, entitlementState: 'idle' })
+    renderApp('/')
+    expect(screen.getAllByRole('link', { name: 'Vào ứng dụng' })[0]).toHaveAttribute('href', '/admin/dashboard')
+  })
+
+  it('lets a user sign out from the 403 forbidden page and points home to their role route', async () => {
+    useAuthStore.setState({ status: 'authenticated', user: adminUser, entitlementState: 'idle' })
+    renderApp('/forbidden')
+    expect(await screen.findByRole('heading', { name: 'Bạn không có quyền truy cập' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Về trang chính' })).toHaveAttribute('href', '/admin/dashboard')
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument()
+    expect(useAuthStore.getState().status).toBe('unauthenticated')
   })
 
   it('keeps the page usable when the catalog fails, with no hardcoded prices', async () => {

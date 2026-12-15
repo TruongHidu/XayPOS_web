@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { StatusPage } from '../../../shared/components/StatusPage'
-import { defaultRouteForUser, isInternalPath } from '../../../shared/utils/routing'
+import { defaultRouteForUser, postLoginRoute } from '../../../shared/utils/routing'
 import type { UserRole } from '../../../shared/types/auth'
 
 export function PublicOnlyRoute() {
@@ -11,7 +11,7 @@ export function PublicOnlyRoute() {
   if (status === 'bootstrapping') return <StatusPage kind="loading" title="Đang khôi phục phiên đăng nhập" />
   if (!user) return <Outlet />
   const requested = new URLSearchParams(location.search).get('returnUrl')
-  return <Navigate to={isInternalPath(requested) ? requested : defaultRouteForUser(user)} replace />
+  return <Navigate to={postLoginRoute(user, requested)} replace />
 }
 
 export function RequireAuth() {
@@ -40,7 +40,12 @@ export function RequirePermission({ permission }: { permission: string }) {
 
 export function RequireTenant() {
   const user = useAuthStore((state) => state.user)
-  return user?.restaurantId !== null && user?.restaurantId !== undefined ? <Outlet /> : <Navigate to="/forbidden" replace />
+  const location = useLocation()
+  if (user?.restaurantId !== null && user?.restaurantId !== undefined) return <Outlet />
+  if (user?.role === 'SUPER_ADMIN' && (location.pathname === '/app' || location.pathname === '/app/home')) {
+    return <Navigate to={defaultRouteForUser(user)} replace />
+  }
+  return <Navigate to="/forbidden" replace />
 }
 
 export function RequireFeature({ feature }: { feature: string }) {

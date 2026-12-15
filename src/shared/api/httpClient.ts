@@ -92,7 +92,14 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
     (error.response?.status === 401 || isAuthenticationStyle403(error)) &&
     !nonRefreshCodes.has(normalized.code),
   )
-  if (!shouldRefresh || !config) return Promise.reject(error)
+  if (!shouldRefresh || !config) {
+    if (!isAuthPath && error.response?.status === 401) {
+      await import('../../features/auth/store/authStore').then(({ useAuthStore }) => {
+        if (useAuthStore.getState().status === 'authenticated') useAuthStore.getState().clearSession()
+      })
+    }
+    return Promise.reject(error)
+  }
   ensureRequestScope(config)
   config._retry = true
   try {

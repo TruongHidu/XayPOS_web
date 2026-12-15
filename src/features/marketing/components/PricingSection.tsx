@@ -4,7 +4,7 @@ import { onboardingApi } from '../../onboarding/api/onboardingApi'
 import { onboardingKeys } from '../../onboarding/api/onboardingKeys'
 import { PackageCards } from '../../onboarding/components/PackageCards'
 
-export function PricingSection({ authenticated }: { authenticated: boolean }) {
+export function PricingSection({ authenticated, appEntry = '/app' }: { authenticated: boolean; appEntry?: string }) {
   const packages = useQuery({ queryKey: onboardingKeys.packages, queryFn: ({ signal }) => onboardingApi.packages(signal) })
 
   return (
@@ -26,7 +26,7 @@ export function PricingSection({ authenticated }: { authenticated: boolean }) {
           packages={packages.data}
           renderAction={(plan) =>
             authenticated ? (
-              <Link className="brand-button brand-button-ghost brand-button-block" to="/app">Vào ứng dụng</Link>
+              <Link className="brand-button brand-button-ghost brand-button-block" to={appEntry}>Vào ứng dụng</Link>
             ) : (
               <Link className="brand-button brand-button-ghost brand-button-block" to={`/register?package=${encodeURIComponent(plan.code)}`}>Chọn gói {plan.name}</Link>
             )

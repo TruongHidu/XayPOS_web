@@ -31,6 +31,7 @@ interface AuthState {
   /** Confirms the e-mailed code, which creates the account, and logs the owner in. */
   completeRegistration: (registrationId: string, code: string) => Promise<AuthResponse>
   refreshSession: () => Promise<AuthResponse>
+  ensureFreshSession: () => Promise<void>
   bootstrap: () => Promise<void>
   loadEntitlement: () => Promise<void>
   revalidateAccess: () => Promise<void>
@@ -41,6 +42,7 @@ interface AuthState {
 const applyAuthResponse = (response: AuthResponse) => {
   setAccessToken(response.accessToken)
   sessionHint.mark()
+  accessTokenExpiresAt = Date.now() + Math.max(0, response.expiresIn) * 1_000
   useAuthStore.setState({ status: 'authenticated', user: response.user, lastError: null })
   if (proactiveTimer) clearTimeout(proactiveTimer)
   proactiveTimer = setTimeout(
@@ -53,6 +55,7 @@ const applyAuthResponse = (response: AuthResponse) => {
 
 const REFRESH_LOCK = 'xaypos-auth-refresh'
 let proactiveTimer: ReturnType<typeof setTimeout> | null = null
+let accessTokenExpiresAt: number | null = null
 let bootstrapPromise: Promise<void> | null = null
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -102,6 +105,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch (error) {
       if (revision === get().sessionRevision) get().clearSession()
       throw error
+    }
+  },
+  ensureFreshSession: async () => {
+    if (get().status !== 'authenticated') return
+    if (accessTokenExpiresAt !== null && Date.now() >= accessTokenExpiresAt - 60_000) {
+      await refreshWithCoordinator().catch(() => undefined)
     }
   },
   bootstrap: async () => {
@@ -171,6 +180,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   clearSession: () => {
     if (proactiveTimer) clearTimeout(proactiveTimer)
     proactiveTimer = null
+    accessTokenExpiresAt = null
     set({ sessionRevision: get().sessionRevision + 1 })
     setAccessToken(null)
     sessionHint.clear()

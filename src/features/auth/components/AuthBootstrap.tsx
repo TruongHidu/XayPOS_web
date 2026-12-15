@@ -15,6 +15,18 @@ export function AuthBootstrap({ children }: PropsWithChildren) {
       }),
     [],
   )
+  // After sleep or long idle, browsers throttle timers: refresh (or auto-logout if expired) on return.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === 'visible') void useAuthStore.getState().ensureFreshSession()
+    }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+    }
+  }, [])
   if (status === 'bootstrapping') return <StatusPage kind="loading" title="Đang khôi phục phiên đăng nhập" />
   return children
 }

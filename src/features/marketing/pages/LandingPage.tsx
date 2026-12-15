@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../auth/store/authStore'
 import { BrandMark } from '../../../shared/components/BrandMark'
 import { env } from '../../../shared/config/env'
+import { sessionHint } from '../../../shared/storage/sessionHint'
+import { defaultRouteForUser } from '../../../shared/utils/routing'
 import { PosPreview } from '../components/PosPreview'
 import { PricingSection } from '../components/PricingSection'
 import '../../../shared/styles/brand.css'
@@ -36,13 +38,33 @@ const FAQS = [
 
 export function LandingPage() {
   const status = useAuthStore((state) => state.status)
+  const user = useAuthStore((state) => state.user)
   const bootstrap = useAuthStore((state) => state.bootstrap)
-  const authenticated = status === 'authenticated'
+  const signOut = useAuthStore((state) => state.signOut)
+  const authenticated = status === 'authenticated' && user !== null
+  const appEntry = user ? defaultRouteForUser(user) : '/app'
 
-  // Restores the session for the header CTA without blocking the page.
+  // Restores the session for the header CTA without blocking the page, and
+  // clears/refreshes automatically if the token expired or was logged out elsewhere.
   useEffect(() => {
-    if (useAuthStore.getState().status === 'bootstrapping') void bootstrap()
+    const state = useAuthStore.getState()
+    if (state.status === 'bootstrapping') void bootstrap()
+    else if (state.status === 'authenticated') void state.ensureFreshSession()
   }, [bootstrap])
+
+  useEffect(() => {
+    const offHint = sessionHint.onClearedElsewhere(() => {
+      if (useAuthStore.getState().status === 'authenticated') useAuthStore.getState().clearSession()
+    })
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void useAuthStore.getState().ensureFreshSession()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      offHint()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
   return (
     <div className="brand-scope landing-page">
@@ -59,7 +81,12 @@ export function LandingPage() {
           </nav>
           <div className="landing-header-actions">
             {authenticated ? (
-              <Link className="brand-button brand-button-primary" to="/app">Vào ứng dụng</Link>
+              <>
+                <button type="button" className="brand-button brand-button-ghost" onClick={() => void signOut()}>
+                  Đăng xuất
+                </button>
+                <Link className="brand-button brand-button-primary" to={appEntry}>Vào ứng dụng</Link>
+              </>
             ) : (
               <>
                 <Link className="brand-button brand-button-ghost" to="/login">Đăng nhập</Link>
@@ -77,7 +104,7 @@ export function LandingPage() {
               <h1>Quản lý nhà hàng gọn gàng, từ gọi món đến thu tiền.</h1>
               <p>Một nền tảng cho quầy thu ngân, nhân viên phục vụ và bếp, giúp mọi đơn hàng rõ ràng trong suốt ca làm.</p>
               <div className="landing-hero-actions">
-                <Link className="brand-button brand-button-primary brand-button-large" to={authenticated ? '/app' : '/register'}>
+                <Link className="brand-button brand-button-primary brand-button-large" to={authenticated ? appEntry : '/register'}>
                   {authenticated ? 'Vào ứng dụng' : 'Đăng ký nhà hàng'}
                 </Link>
                 <a className="brand-button brand-button-ghost brand-button-large" href="#bang-gia">Xem bảng giá</a>
@@ -118,7 +145,7 @@ export function LandingPage() {
             </ol>
           </section>
 
-          <PricingSection authenticated={authenticated} />
+          <PricingSection authenticated={authenticated} appEntry={appEntry} />
 
           <section className="landing-section landing-faq" id="hoi-dap">
             <div className="landing-section-head">
@@ -136,7 +163,7 @@ export function LandingPage() {
         <section className="landing-cta">
           <div className="landing-container">
             <h2>Sẵn sàng thử với nhà hàng của bạn?</h2>
-            <Link className="brand-button brand-button-primary brand-button-large" to={authenticated ? '/app' : '/register'}>
+            <Link className="brand-button brand-button-primary brand-button-large" to={authenticated ? appEntry : '/register'}>
               {authenticated ? 'Vào ứng dụng' : 'Đăng ký nhà hàng'}
             </Link>
           </div>

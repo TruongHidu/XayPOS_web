@@ -11,8 +11,18 @@ export function safeReturnUrl(value: string | null | undefined): string | null {
   try { return new URL(value, window.location.origin).origin === window.location.origin ? value : null } catch { return null }
 }
 
-export function defaultRouteForUser(user: Pick<AuthUser, 'role' | 'restaurantId'>): string {
-  if (user.role === 'SUPER_ADMIN' && user.restaurantId === null) return '/admin/dashboard'
+export function defaultRouteForUser(
+  user: Pick<AuthUser, 'role' | 'restaurantId'> & Partial<Pick<AuthUser, 'permissions'>>,
+): string {
+  if (user.role === 'SUPER_ADMIN' && user.restaurantId === null) {
+    const permissions = user.permissions
+    if (!permissions || permissions.includes('ADMIN_DASHBOARD_VIEW')) return '/admin/dashboard'
+    if (permissions.includes('RESTAURANT_VIEW')) return '/admin/restaurants'
+    if (permissions.includes('SUBSCRIPTION_VIEW')) return '/admin/subscriptions'
+    if (permissions.includes('PACKAGE_VIEW')) return '/admin/features'
+    if (permissions.includes('AUDIT_VIEW')) return '/admin/audit-logs'
+    return '/forbidden'
+  }
   // Every restaurant role lands on the portal home, which opens the first section the
   // user's permissions and package allow (see portals/app/sections.tsx).
   if (user.role !== 'SUPER_ADMIN' && user.restaurantId !== null) return TENANT_HOME

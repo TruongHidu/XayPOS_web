@@ -9,6 +9,7 @@ import type {
   UpdateLineInput,
   AddItemsInput,
   CancelInput,
+  RejectKitchenOrderItemRequest,
 } from '../types'
 import {
   addItemsSchema,
@@ -18,6 +19,7 @@ import {
   orderCriteriaSchema,
   orderPageSchema,
   orderSchema,
+  rejectKitchenOrderItemSchema,
   updateLineSchema,
   updateOrderSchema,
   versionRequestSchema,
@@ -78,6 +80,13 @@ export const ordersApi = {
     mutate(scope, 'POST', idPath(id) + '/confirm', versionRequestSchema.parse({ expectedVersion })),
   cancelLine: (scope: string, id: string, lineId: string, input: CancelInput) =>
     mutate(scope, 'POST', idPath(id) + '/items/' + encodeURIComponent(lineId) + '/cancel', cancelSchema.parse(input)),
+  rejectLine: async (scope: string, id: string, lineId: string, input: RejectKitchenOrderItemRequest) =>
+    mutate(
+      scope,
+      'POST',
+      idPath(id) + '/items/' + encodeURIComponent(lineId) + '/reject',
+      rejectKitchenOrderItemSchema.parse(input),
+    ),
   cancel: (scope: string, id: string, input: CancelInput) =>
     mutate(scope, 'POST', idPath(id) + '/cancel', cancelSchema.parse(input)),
   startCooking: (scope: string, id: string, lineId: string, expectedOrderVersion: number) =>

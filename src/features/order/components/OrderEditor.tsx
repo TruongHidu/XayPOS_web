@@ -99,14 +99,26 @@ export function OrderEditor({
           </>
         )}
         {(kind === 'cancel' || kind === 'cancelLine') && (
-          <label>
-            Lý do hủy
-            <textarea
-              maxLength={1000}
-              disabled={mutation.busy}
-              {...form.register('reason', { required: 'Cần lý do hủy.' })}
-            />
-          </label>
+          <>
+            {kind === 'cancelLine' && line?.status === 'COOKING' && (
+              <p className="order-warning" role="note">
+                Món đang chế biến — nếu có theo dõi tồn kho, nguyên liệu đã xuất sẽ được tính là hao hụt và không cộng
+                lại kho.
+              </p>
+            )}
+            <label>
+              Lý do hủy
+              <textarea
+                maxLength={1000}
+                disabled={mutation.busy}
+                placeholder="Nhập lý do hủy..."
+                {...form.register('reason', {
+                  required: 'Cần lý do hủy.',
+                  validate: (value) => value.trim().length > 0 || 'Cần lý do hủy.',
+                })}
+              />
+            </label>
+          </>
         )}
         {kind === 'confirm' && (
           <p>Xác nhận gửi các món nháp vào bếp. Bạn vẫn có thể gọi thêm vào đơn này trước khi thanh toán.</p>

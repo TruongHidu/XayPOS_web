@@ -67,18 +67,41 @@ export function qrOrderError(error: unknown): QrOrderFailure {
         unknownOutcome: true,
       }
     const body = error.response.data as
-      { code?: string; fieldErrors?: Record<string, string>; details?: Record<string, string> } | undefined
+      | {
+          code?: string
+          message?: unknown
+          fieldErrors?: Record<string, string>
+          details?: Record<string, unknown>
+        }
+      | undefined
     const status = error.response.status
     const code = body?.code ?? `HTTP_${status}`
+    let resolvedMessage =
+      messages[code] ??
+      (status === 400
+        ? 'Thông tin gửi chưa hợp lệ. Vui lòng kiểm tra lại.'
+        : 'Nhà hàng chưa xử lý được yêu cầu. Vui lòng thử lại sau.')
+    if (code === 'ITEM_OUT_OF_STOCK') {
+      const detailItem = typeof body?.details?.itemName === 'string' ? body.details.itemName.trim() : ''
+      const serverMsg = typeof body?.message === 'string' ? body.message.trim() : ''
+      if (detailItem) {
+        resolvedMessage = `Món "${detailItem}" vừa tạm hết hàng. Kiểm tra thực đơn và sửa giỏ trước khi gửi lại.`
+      } else if (serverMsg && serverMsg !== 'ITEM_OUT_OF_STOCK' && !/^item is out of stock\.?$/i.test(serverMsg)) {
+        resolvedMessage = `${serverMsg} Kiểm tra thực đơn và sửa giỏ trước khi gửi lại.`
+      }
+    }
+    const rawFieldErrors = body?.fieldErrors ?? body?.details
+    const fieldErrors: Record<string, string> = {}
+    if (rawFieldErrors && typeof rawFieldErrors === 'object') {
+      for (const [key, val] of Object.entries(rawFieldErrors)) {
+        if (typeof val === 'string') fieldErrors[key] = val
+      }
+    }
     return {
       code,
       status,
-      message:
-        messages[code] ??
-        (status === 400
-          ? 'Thông tin gửi chưa hợp lệ. Vui lòng kiểm tra lại.'
-          : 'Nhà hàng chưa xử lý được yêu cầu. Vui lòng thử lại sau.'),
-      fieldErrors: body?.fieldErrors ?? body?.details ?? {},
+      message: resolvedMessage,
+      fieldErrors,
       unknownOutcome: status >= 500 || code === 'IDEMPOTENCY_KEY_REUSED',
       retryAt: status === 429 ? retryAfter(error.response.headers['retry-after']) : undefined,
     }

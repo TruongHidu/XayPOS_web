@@ -124,7 +124,7 @@ export function AppShell() {
         />
       )}
       <div className="main-area">
-        <RealtimeIndicator />
+        {isFullScreen && <RealtimeIndicator />}
         {!isFullScreen && (
           <header className="topbar pos-shell-topbar">
             <div className="pos-topbar-left">
@@ -162,6 +162,7 @@ export function AppShell() {
             </div>
 
             <div className="pos-topbar-right">
+              <RealtimeIndicator />
               <div className="pos-user-profile">
                 <div className="pos-user-avatar" title={user?.name ?? 'User'}>
                   {avatarLetter}

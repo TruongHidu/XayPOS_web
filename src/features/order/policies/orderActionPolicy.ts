@@ -10,7 +10,8 @@ export const cancellable = (order: Order) =>
   unpaid(order) &&
   order.items.every((i) => ['PENDING', 'CANCELLED'].includes(i.status))
 export const lineCancelPermission = (order: Order) => (order.confirmedAt === null ? 'ORDER_UPDATE' : 'ORDER_CANCEL')
-export const lineCancellable = (order: Order, line: OrderLine) => appendable(order) && line.status === 'PENDING'
+export const lineCancellable = (order: Order, line: OrderLine) =>
+  appendable(order) && (line.status === 'PENDING' || line.status === 'COOKING')
 export const payable = (order: Order) =>
   ['CONFIRMED', 'PREPARING', 'READY', 'SERVED'].includes(order.status) &&
   unpaid(order) &&

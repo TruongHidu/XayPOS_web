@@ -205,7 +205,12 @@ export const useOrderDraftStore = create<DraftState>((set, get) => ({
       if (get().scope !== scope || orderScope(useAuthStore.getState()) !== scope) return null
       const uncertain = unresolvedResult(error)
       const failure = orderError(error)
-      if (isOrderAcceptanceRefusal(error)) void queryClient.invalidateQueries({ queryKey: orderKeys.menus(scope) })
+      if (
+        isOrderAcceptanceRefusal(error) ||
+        (failure.status === 409 && ['ITEM_OUT_OF_STOCK', 'ITEM_NOT_SELLABLE'].includes(failure.code))
+      ) {
+        void queryClient.invalidateQueries({ queryKey: orderKeys.menus(scope) })
+      }
       if (
         failure.status === 409 &&
         ['CONCURRENT_TABLE_UPDATE', 'TABLE_ALREADY_OCCUPIED', 'TABLE_SESSION_HAS_SERVING_ORDER'].includes(failure.code)

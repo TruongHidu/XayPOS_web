@@ -375,7 +375,7 @@ export function OrderPanel({ order: propOrder, onReload }: { order: Order; onRel
               </p>
 
               {line.note && <p className="pos-line-note">Ghi chú: {line.note}</p>}
-              {line.cancelReason && <p className="pos-line-note cancel">Lý do hủy: {line.cancelReason}</p>}
+              {line.cancelReason && <p className="pos-line-note cancel">Lý do: {line.cancelReason}</p>}
 
               <div className="order-actions pos-line-ops">
                 {/* Kitchen transitions */}

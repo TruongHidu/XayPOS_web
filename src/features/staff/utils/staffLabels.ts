@@ -35,6 +35,7 @@ const permissionNames: Record<string, string> = {
   KITCHEN_VIEW: 'Xem màn hình bếp',
   KITCHEN_START_COOKING: 'Bắt đầu chế biến món',
   KITCHEN_MARK_READY: 'Báo món đã xong',
+  KITCHEN_REJECT_ITEM: 'Từ chối / báo hết món tại bếp',
   QR_MENU_VIEW: 'Xem thực đơn QR',
   INVENTORY_VIEW: 'Xem tồn kho',
   INVENTORY_RECEIVE: 'Nhập kho',

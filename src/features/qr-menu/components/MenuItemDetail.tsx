@@ -124,7 +124,7 @@ export function MenuItemDetail({ item, currencyCode, onClose, children }: MenuIt
           <div className="qr-menu-detail-price">
             {formatMenuPrice(item.salePrice, currencyCode)}
             {item.baseUnit && <span className="qr-menu-detail-unit">/{item.baseUnit}</span>}
-            {isOutOfStock && <span className="qr-menu-item-badge-oos qr-menu-detail-oos-badge">Hết hàng</span>}
+            {isOutOfStock && <span className="qr-menu-item-badge-oos qr-menu-detail-oos-badge">Tạm hết hàng</span>}
           </div>
           {item.group && <div className="qr-menu-detail-group">{item.group.name}</div>}
           {item.description && <p className="qr-menu-detail-desc">{item.description}</p>}

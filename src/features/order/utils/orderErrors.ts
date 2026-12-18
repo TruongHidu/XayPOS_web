@@ -63,8 +63,8 @@ const messages: Record<string, string> = {
   CONCURRENT_TABLE_UPDATE: 'Bàn đã thay đổi. Hãy đọc lại trước khi mở.',
   TABLE_INACTIVE: 'Bàn đang ngừng hoạt động.',
   TABLE_AREA_INACTIVE: 'Khu vực ngừng hoạt động.',
-  ITEM_NOT_SELLABLE: 'Món vừa ngừng bán. Giỏ được giữ để bạn sửa.',
-  ITEM_OUT_OF_STOCK: 'Món vừa hết hàng. Giỏ được giữ để bạn sửa.',
+  ITEM_NOT_SELLABLE: 'Món vừa ngừng bán. Thực đơn đã được cập nhật, hãy chỉnh sửa giỏ.',
+  ITEM_OUT_OF_STOCK: 'Món vừa tạm hết hàng. Thực đơn đã được cập nhật, hãy chọn món khác hoặc bỏ món hết khỏi giỏ.',
   ACTIVE_RECIPE_REQUIRED:
     'Món đang bật sử dụng công thức nhưng chưa có công thức hoạt động hợp lệ. Nội dung được giữ; nhờ quản lý kiểm tra công thức trước khi gửi lại.',
   RECIPE_INGREDIENT_UNAVAILABLE:
@@ -126,7 +126,29 @@ export function orderError(error: unknown): NormalizedApiError {
   const result = rawCode
     ? { code: rawCode, message: messages[rawCode], fieldErrors: {}, isNetworkError: false }
     : normalizeApiError(error)
-  return { ...result, message: messages[result.code] ?? result.message }
+  let message = messages[result.code] ?? result.message
+  if (result.code === 'ITEM_OUT_OF_STOCK') {
+    const serverDetail = extractOutOfStockDetail(error, result.message)
+    if (serverDetail) message = `${serverDetail} Thực đơn đã được cập nhật, hãy kiểm tra lại giỏ.`
+  }
+  return { ...result, message }
+}
+function extractOutOfStockDetail(error: unknown, normalizedMessage: string): string | null {
+  if (!axios.isAxiosError(error)) return null
+  const body = error.response?.data as
+    | { message?: unknown; details?: { itemName?: unknown; items?: Array<{ itemName?: unknown }> } }
+    | undefined
+  const itemName = typeof body?.details?.itemName === 'string' ? body.details.itemName.trim() : ''
+  if (itemName) return `Món "${itemName}" vừa tạm hết hàng.`
+  const itemNames = Array.isArray(body?.details?.items)
+    ? body.details.items
+        .map((entry) => (typeof entry?.itemName === 'string' ? entry.itemName.trim() : ''))
+        .filter(Boolean)
+    : []
+  if (itemNames.length > 0) return `Món ${itemNames.join(', ')} vừa tạm hết hàng.`
+  const raw = typeof body?.message === 'string' ? body.message.trim() : normalizedMessage.trim()
+  if (raw && raw !== 'ITEM_OUT_OF_STOCK' && !/^item is out of stock\.?$/i.test(raw)) return raw
+  return null
 }
 export const unresolvedResult = (error: unknown) => {
   const f = orderError(error)

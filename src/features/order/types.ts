@@ -8,6 +8,7 @@ import type {
   orderLineSchema,
   orderSchema,
   orderSummarySchema,
+  rejectKitchenOrderItemSchema,
   serviceTypeSchema,
   updateLineSchema,
   updateOrderSchema,
@@ -23,6 +24,7 @@ export type UpdateOrderInput = z.infer<typeof updateOrderSchema>
 export type UpdateLineInput = z.infer<typeof updateLineSchema>
 export type AddItemsInput = z.infer<typeof addItemsSchema>
 export type CancelInput = z.infer<typeof cancelSchema>
+export type RejectKitchenOrderItemRequest = z.input<typeof rejectKitchenOrderItemSchema>
 export interface ServiceContext {
   serviceType: ServiceType
   tableSessionId: string | null

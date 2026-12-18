@@ -160,7 +160,7 @@ describe('Public customer QR ordering UI', () => {
     )
     const user = userEvent.setup()
     mount()
-    await user.click(await screen.findByRole('button', { name: 'Xem chi tiết: Phở bò (Hết hàng)' }))
+    await user.click(await screen.findByRole('button', { name: 'Xem chi tiết: Phở bò (Tạm hết hàng)' }))
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Thêm vào giỏ' })).toBeDisabled()
     expect(useQrDraftStore.getState().lines).toEqual([])
   })

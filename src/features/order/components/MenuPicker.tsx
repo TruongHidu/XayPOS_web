@@ -170,7 +170,7 @@ export function MenuPicker({
 
               {!item.sellable && (
                 <span className="pos-menu-card-badge pos-badge-soldout">
-                  Hết hàng
+                  Tạm hết hàng
                 </span>
               )}
 

@@ -1,10 +1,15 @@
-import { useEffect, useState, type PropsWithChildren } from 'react'
+import { useEffect, useRef, useState, type PropsWithChildren } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../features/auth/store/authStore'
 import { orderScope } from '../../features/order/policies/orderAccessPolicy'
 import { orderKeys } from '../../features/order/api/orderKeys'
 import { TENANT_KEY_ROOT } from '../../shared/api/tenantKeys'
-import { invalidateOrderEvent, resyncOrders } from '../../features/order/realtime/orderAdapter'
+import {
+  createItemRejectedNotifier,
+  invalidateOrderEvent,
+  resyncOrders,
+} from '../../features/order/realtime/orderAdapter'
 import { invalidateQrEvent, invalidateReviewContext } from '../../features/qr-order-review/realtime/qrReviewAdapter'
 import { qrReviewKeys } from '../../features/qr-order-review/api/qrReviewKeys'
 import { invalidateKitchenEvent } from '../../features/kitchen/realtime/kitchenAdapter'
@@ -26,6 +31,11 @@ export function StaffRealtimeBoundary({
   enabled = env.realtimeEnabled,
 }: PropsWithChildren<{ runtime?: RealtimeRuntime; enabled?: boolean }>) {
   const client = useQueryClient()
+  const navigate = useNavigate()
+  const navigateRef = useRef(navigate)
+  useEffect(() => {
+    navigateRef.current = navigate
+  }, [navigate])
   const [configuration] = useState(() => {
     try {
       return { url: realtimeUrl(env.apiBaseUrl, env.realtimeUrl) }
@@ -49,6 +59,10 @@ export function StaffRealtimeBoundary({
     let caches = new Map<Channel, EventCache>()
     let notificationCache = new EventCache()
     const lowStockNotifier = createLowStockNotifier()
+    const itemRejectedNotifier = createItemRejectedNotifier({
+      client,
+      onOpenOrder: (orderId) => navigateRef.current(`/app/orders/${encodeURIComponent(orderId)}`),
+    })
     let noticeTimer: ReturnType<typeof setTimeout> | undefined
     let revalidation: Promise<void> | undefined
     let lastRevalidation = -Infinity
@@ -87,6 +101,7 @@ export function StaffRealtimeBoundary({
         caches.forEach((cache) => cache.clear())
         caches = new Map()
         notificationCache = new EventCache()
+        itemRejectedNotifier.reset()
         if (noticeTimer) clearTimeout(noticeTimer)
         setNotice('')
         identity = next
@@ -145,6 +160,9 @@ export function StaffRealtimeBoundary({
             if (channel === 'orders' && event.type === 'ORDER_CHANGED') {
               invalidateOrderEvent(batch, capturedScope, event)
               invalidateReviewContext(batch, client, capturedScope, event)
+              if (event.payload.changes.includes('ITEM_REJECTED')) {
+                itemRejectedNotifier.push(capturedScope, event, current)
+              }
             }
             if (channel === 'kitchen' && event.type === 'ORDER_CHANGED')
               invalidateKitchenEvent(batch, capturedScope, event)
@@ -227,6 +245,7 @@ export function StaffRealtimeBoundary({
       caches.forEach((cache) => cache.clear())
       notificationCache.clear()
       lowStockNotifier.dispose()
+      itemRejectedNotifier.dispose()
       if (noticeTimer) clearTimeout(noticeTimer)
       if (hiddenTimer) clearTimeout(hiddenTimer)
       window.removeEventListener('online', online)

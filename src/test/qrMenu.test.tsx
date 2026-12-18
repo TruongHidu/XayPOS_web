@@ -159,10 +159,10 @@ describe('QR Menu', () => {
   })
 
   // 8. OUT_OF_STOCK shows badge
-  it('shows "Hết hàng" badge for OUT_OF_STOCK items', async () => {
+  it('shows "Tạm hết hàng" badge for OUT_OF_STOCK items', async () => {
     renderQrMenu(VALID_TOKEN)
     await screen.findByText('Nước chanh')
-    expect(screen.getByText('Hết hàng')).toBeInTheDocument()
+    expect(screen.getByText('Tạm hết hàng')).toBeInTheDocument()
   })
 
   // 9. Modal uses list data, does not call new API
@@ -258,7 +258,7 @@ describe('QR Menu', () => {
     // No image: a lettered placeholder instead of a broken picture.
     expect(noImage.querySelector('.qr-menu-item-img-placeholder')).toHaveTextContent('P')
     // Broken image: falls back to the same placeholder.
-    const withImage = screen.getByRole('button', { name: 'Xem chi tiết: Nước chanh (Hết hàng)' })
+    const withImage = screen.getByRole('button', { name: 'Xem chi tiết: Nước chanh (Tạm hết hàng)' })
     const img = withImage.querySelector('img')!
     expect(img).toHaveAttribute('src', 'https://example.com/nuocchanh.jpg')
     fireEvent.error(img)
@@ -460,9 +460,9 @@ describe('QR Menu', () => {
     renderQrMenu(VALID_TOKEN)
     await screen.findByText('Nước chanh')
 
-    await user.click(screen.getByLabelText(/Xem chi tiết: Nước chanh.*Hết hàng/))
+    await user.click(screen.getByLabelText(/Xem chi tiết: Nước chanh.*Tạm hết hàng/))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Nước chanh')).toBeInTheDocument()
-    expect(within(dialog).getByText('Hết hàng')).toBeInTheDocument()
+    expect(within(dialog).getByText('Tạm hết hàng')).toBeInTheDocument()
   })
 })

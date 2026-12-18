@@ -35,7 +35,7 @@ export function MenuItemCard({
         className="qr-menu-item-open"
         type="button"
         onClick={onClick}
-        aria-label={`Xem chi tiết: ${item.name}${isOutOfStock ? ' (Hết hàng)' : ''}`}
+        aria-label={`Xem chi tiết: ${item.name}${isOutOfStock ? ' (Tạm hết hàng)' : ''}`}
       >
         <span className="qr-menu-item-img-wrap">
           {showImage ? (
@@ -52,7 +52,7 @@ export function MenuItemCard({
               {item.name.trim().charAt(0).toUpperCase() || '🍽'}
             </span>
           )}
-          {isOutOfStock && <span className="qr-menu-item-badge-oos">Hết hàng</span>}
+          {isOutOfStock && <span className="qr-menu-item-badge-oos">Tạm hết hàng</span>}
         </span>
         <span className="qr-menu-item-info">
           <span className="qr-menu-item-name">{item.name}</span>

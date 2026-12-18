@@ -175,7 +175,7 @@ describe('Order UX Enhanced Workflows', () => {
   })
 
   // 5. Món không bán bị disabled và không thêm được.
-  it('5. Unsellable item is disabled with Hết hàng badge and cannot be clicked', async () => {
+  it('5. Unsellable item is disabled with Tạm hết hàng badge and cannot be clicked', async () => {
     const unsellableItem = {
       ...itemFixture,
       id: 'c1111111-1111-4111-8111-111111111111',
@@ -191,7 +191,7 @@ describe('Order UX Enhanced Workflows', () => {
 
     const itemBtn = await screen.findByRole('button', { name: 'Thêm Bún chả hết hàng' })
     expect(itemBtn).toBeDisabled()
-    expect(screen.getByText('Hết hàng')).toBeInTheDocument()
+    expect(screen.getByText('Tạm hết hàng')).toBeInTheDocument()
   })
 
   // 6. Khi pending, nút gửi bị disabled; nhấn nhiều lần chỉ gửi một request.

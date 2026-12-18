@@ -2003,10 +2003,65 @@
 }
 
 .pos-modal-item-row.is-cancelled {
-  opacity: 0.6;
   background: #fef2f2;
   border-color: #fecaca;
+}
+.pos-modal-item-row.is-cancelled .pos-modal-item-name,
+.pos-modal-item-row.is-cancelled .pos-modal-item-total,
+.pos-modal-item-row.is-cancelled .pos-modal-item-qty {
   text-decoration: line-through;
+  opacity: 0.65;
+}
+.pos-modal-item-cancel-reason {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 600;
+  width: fit-content;
+}
+.pos-modal-item-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.pos-line-cancel-btn {
+  border: 1px solid #fecaca;
+  background: #fff5f5;
+  color: #b91c1c;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pos-line-cancel-btn:hover:not(:disabled) {
+  background: #fee2e2;
+}
+.order-detail-line.is-cancelled {
+  background: #fef2f2;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid #fecaca;
+}
+.order-detail-line.is-cancelled > div:first-child strong,
+.order-detail-line.is-cancelled .pos-line-total {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.order-detail-line .pos-line-note.cancel {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-weight: 600;
 }
 
 .pos-modal-item-left {

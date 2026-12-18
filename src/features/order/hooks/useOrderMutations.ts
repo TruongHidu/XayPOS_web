@@ -144,19 +144,23 @@ export function useOrderMutations(order: Order) {
       } catch (error) {
         const f = orderError(error)
         const acceptanceRefused = isOrderAcceptanceRefusal(error)
-        if (acceptanceRefused && orderScope(useAuthStore.getState()) === scope)
+        const menuAvailabilityConflict =
+          f.status === 409 && ['ITEM_OUT_OF_STOCK', 'ITEM_NOT_SELLABLE'].includes(f.code)
+        if ((acceptanceRefused || menuAvailabilityConflict) && orderScope(useAuthStore.getState()) === scope)
           void client.invalidateQueries({ queryKey: orderKeys.menus(scope) })
         if (command.kind === 'add' && orderScope(useAuthStore.getState()) === scope && !unresolvedResult(error))
           clearAppend(key)
         // A replay reaching a known acceptance refusal has no committed ledger entry.
         // REST has now resolved this intent; remote events never perform verification.
-        if (replay && acceptanceRefused && orderScope(useAuthStore.getState()) === scope) verifyOrder(key)
+        if (replay && (acceptanceRefused || menuAvailabilityConflict) && orderScope(useAuthStore.getState()) === scope)
+          verifyOrder(key)
         if (f.code === 'CONCURRENT_ORDER_UPDATE' && scope && canOrder(useAuthStore.getState(), 'ORDER_VIEW'))
           void client.invalidateQueries({ queryKey: orderKeys.detail(scope, order.id), exact: true })
         if (f.status === 403 && orderScope(useAuthStore.getState()) === scope) markOrderRefusal(key, f)
         if (
           orderScope(useAuthStore.getState()) === scope &&
           !acceptanceRefused &&
+          !menuAvailabilityConflict &&
           !['VALIDATION_ERROR', 'ORDER_ACCESS_CHANGED'].includes(f.code) &&
           (f.isNetworkError || !f.status || f.status >= 500 || f.status === 409 || f.status === 404)
         )

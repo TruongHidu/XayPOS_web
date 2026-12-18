@@ -124,6 +124,13 @@ export const cancelSchema = z
     reason: z.string().trim().min(1).max(1000),
   })
   .strict()
+export const rejectKitchenOrderItemSchema = z
+  .object({
+    expectedOrderVersion: versionSchema,
+    reason: z.string().trim().min(1, 'Vui lòng nhập lý do từ chối.').max(1000, 'Lý do tối đa 1000 ký tự.'),
+    markOutOfStock: z.boolean().optional(),
+  })
+  .strict()
 export const versionRequestSchema = z.object({ expectedVersion: versionSchema }).strict()
 export const itemTransitionSchema = z.object({ expectedOrderVersion: versionSchema }).strict()
 export const orderCriteriaSchema = z

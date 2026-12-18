@@ -8,12 +8,13 @@ import { orderKeys } from '../api/orderKeys'
 import { cacheOrderSnapshot } from '../api/orderSnapshot'
 import { useOrderAccess } from '../hooks/useOrderAccess'
 import { canMarkServed, canCompleteOrder, canSubmitType, canOrder, canViewLineAllocation, canViewLineRecipe } from '../policies/orderAccessPolicy'
-import { cancellable, appendable, liveItems } from '../policies/orderActionPolicy'
+import { cancellable, appendable, liveItems, lineCancellable, lineCancelPermission } from '../policies/orderActionPolicy'
 import { formatMinor, moneyMinor } from '../../../shared/utils/scaledDecimal'
 import { orderError } from '../utils/orderErrors'
 import { OrderFeedback } from './OrderUi'
 import { ReceiptButton } from '../printing/ReceiptButton'
 import { LineIngredientsDialog } from './LineIngredientsDialog'
+import { OrderEditor } from './OrderEditor'
 
 interface OrderDetailModalProps {
   orderId: string
@@ -26,6 +27,7 @@ interface OrderDetailModalProps {
 export function OrderDetailModal({ orderId, onClose, onOpenPay, onOpenAddItems, onRefresh }: OrderDetailModalProps) {
   const { access, scope } = useOrderAccess()
   const [ingredientLine, setIngredientLine] = useState<Order['items'][number] | null>(null)
+  const [cancelLineTarget, setCancelLineTarget] = useState<Order['items'][number] | null>(null)
   const showIngredients = canViewLineRecipe(access) || canViewLineAllocation(access)
   const client = useQueryClient()
 
@@ -242,42 +244,64 @@ export function OrderDetailModal({ orderId, onClose, onOpenPay, onOpenAddItems, 
         <div className="pos-modal-items-section">
           <h4>Danh sách món</h4>
           <div className="pos-modal-items-list">
-            {order.items.map((line) => (
-              <div key={line.id} className={`pos-modal-item-row ${line.status === 'CANCELLED' ? 'is-cancelled' : ''}`}>
-                <div className="pos-modal-item-left">
-                  <span className="pos-modal-item-qty">{line.quantity}×</span>
-                  <div className="pos-modal-item-meta">
-                    <strong>{line.itemName}</strong>
-                    {line.note && <span className="pos-modal-item-note">Ghi chú: {line.note}</span>}
-                    {line.cancelReason && (
-                      <span className="pos-modal-item-note text-danger">Lý do hủy: {line.cancelReason}</span>
-                    )}
-                    {showIngredients && line.status !== 'CANCELLED' && (
-                      <button type="button" className="pos-line-ingredients-btn" onClick={() => setIngredientLine(line)}>
-                        Nguyên liệu
-                      </button>
-                    )}
+            {order.items.map((line) => {
+              const canCancelThisLine =
+                lineCancellable(order, line) && canOrder(access, lineCancelPermission(order))
+              return (
+                <div key={line.id} className={`pos-modal-item-row ${line.status === 'CANCELLED' ? 'is-cancelled' : ''}`}>
+                  <div className="pos-modal-item-left">
+                    <span className="pos-modal-item-qty">{line.quantity}×</span>
+                    <div className="pos-modal-item-meta">
+                      <strong className="pos-modal-item-name">{line.itemName}</strong>
+                      {line.note && <span className="pos-modal-item-note">Ghi chú: {line.note}</span>}
+                      {line.cancelReason && (
+                        <span className="pos-modal-item-cancel-reason">Lý do: {line.cancelReason}</span>
+                      )}
+                      <div className="pos-modal-item-inline-actions">
+                        {showIngredients && line.status !== 'CANCELLED' && (
+                          <button
+                            type="button"
+                            className="pos-line-ingredients-btn"
+                            onClick={() => setIngredientLine(line)}
+                          >
+                            Nguyên liệu
+                          </button>
+                        )}
+                        {canCancelThisLine && (
+                          <button
+                            type="button"
+                            className="pos-line-cancel-btn"
+                            disabled={busy}
+                            onClick={() => setCancelLineTarget(line)}
+                          >
+                            Hủy món
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pos-modal-item-middle">
+                    <span className={`pos-badge-sm pos-badge-${line.status.toLowerCase()}`}>
+                      {line.status === 'COOKING' && 'Đang nấu'}
+                      {line.status === 'PENDING' && 'Chờ nấu'}
+                      {line.status === 'READY' && 'Sẵn sàng'}
+                      {line.status === 'SERVED' && 'Đã lên'}
+                      {line.status === 'CANCELLED' && 'Đã hủy'}
+                    </span>
+                  </div>
+
+                  <div className="pos-modal-item-right">
+                    <strong className="pos-modal-item-total">
+                      {formatMinor(moneyMinor(line.lineTotal), order.currencyCode)}
+                    </strong>
+                    <span className="order-muted pos-modal-item-unitprice">
+                      {formatMinor(moneyMinor(line.unitPrice), order.currencyCode)}/món
+                    </span>
                   </div>
                 </div>
-
-                <div className="pos-modal-item-middle">
-                  <span className={`pos-badge-sm pos-badge-${line.status.toLowerCase()}`}>
-                    {line.status === 'COOKING' && 'Đang nấu'}
-                    {line.status === 'PENDING' && 'Chờ nấu'}
-                    {line.status === 'READY' && 'Sẵn sàng'}
-                    {line.status === 'SERVED' && 'Đã lên'}
-                    {line.status === 'CANCELLED' && 'Đã hủy'}
-                  </span>
-                </div>
-
-                <div className="pos-modal-item-right">
-                  <strong>{formatMinor(moneyMinor(line.lineTotal), order.currencyCode)}</strong>
-                  <span className="order-muted pos-modal-item-unitprice">
-                    {formatMinor(moneyMinor(line.unitPrice), order.currencyCode)}/món
-                  </span>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
 
@@ -362,6 +386,18 @@ export function OrderDetailModal({ orderId, onClose, onOpenPay, onOpenAddItems, 
         </div>
       </div>
       {ingredientLine && <LineIngredientsDialog orderId={order.id} line={ingredientLine} onClose={() => setIngredientLine(null)} />}
+      {cancelLineTarget && (
+        <OrderEditor
+          order={order}
+          kind="cancelLine"
+          line={cancelLineTarget}
+          onClose={() => {
+            setCancelLineTarget(null)
+            void refetch()
+            onRefresh?.()
+          }}
+        />
+      )}
     </div>
   )
 

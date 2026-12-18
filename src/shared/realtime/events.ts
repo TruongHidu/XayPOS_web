@@ -9,28 +9,26 @@ const envelope = z.object({
   resourceVersion: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   occurredAt: z.iso.datetime({ offset: true }),
 })
+export const orderChangeTypeSchema = z.enum([
+  'CREATED',
+  'UPDATED',
+  'SUBMITTED',
+  'ITEMS_ADDED',
+  'ITEM_UPDATED',
+  'ITEM_CANCELLED',
+  'ITEM_REJECTED',
+  'ITEM_STATUS_CHANGED',
+  'CANCELLED',
+  'COMPLETED',
+])
+export type OrderChangeType = z.infer<typeof orderChangeTypeSchema>
 export const orderEventSchema = envelope.extend({
   type: z.literal('ORDER_CHANGED'),
   resourceType: z.literal('ORDER'),
   payload: z.object({
     orderStatus: z.enum(['OPEN', 'CONFIRMED', 'PREPARING', 'READY', 'SERVED', 'COMPLETED', 'CANCELLED']),
     tableSessionId: context,
-    changes: z
-      .array(
-        z.enum([
-          'CREATED',
-          'UPDATED',
-          'SUBMITTED',
-          'ITEMS_ADDED',
-          'ITEM_UPDATED',
-          'ITEM_CANCELLED',
-          'ITEM_STATUS_CHANGED',
-          'CANCELLED',
-          'COMPLETED',
-        ]),
-      )
-      .min(1)
-      .max(9),
+    changes: z.array(orderChangeTypeSchema).min(1).max(12),
     changedOrderItemIds: z.array(id).max(1000),
     newKitchenItemIds: z.array(id).max(1000),
   }),

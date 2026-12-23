@@ -303,6 +303,13 @@
   .app-shell .sidebar .sb-badge {
     display: grid;
   }
+  .app-shell .sidebar .sb-app-copy {
+    display: grid;
+  }
+  .app-shell .sidebar .sb-app-download {
+    justify-content: flex-start;
+    padding: 9px 11px;
+  }
   .app-shell .sidebar .sb-group-toggle {
     display: flex;
   }

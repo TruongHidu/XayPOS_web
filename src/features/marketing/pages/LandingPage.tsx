@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../auth/store/authStore'
 import { BrandMark } from '../../../shared/components/BrandMark'
+import { GooglePlayBadge, GooglePlayIcon, GooglePlayQrCard } from '../../../shared/components/GooglePlayBadge'
 import { env } from '../../../shared/config/env'
 import { sessionHint } from '../../../shared/storage/sessionHint'
 import { defaultRouteForUser } from '../../../shared/utils/routing'
@@ -29,8 +30,18 @@ const STEPS = [
   { title: 'Bắt đầu bán hàng', text: 'Thiết lập thực đơn, bàn và nhân viên để vận hành.' },
 ]
 
+const APP_HIGHLIGHTS = [
+  'Nhân viên phục vụ gọi món ngay tại bàn, gửi xuống bếp tức thì',
+  'Đồng bộ đơn hàng, sơ đồ bàn và thanh toán theo thời gian thực với Web POS',
+  'Chủ quán theo dõi doanh thu và tình hình vận hành mọi lúc mọi nơi',
+]
+
 const FAQS = [
-  { question: 'Có cần cài đặt phần mềm không?', answer: 'Không. Bạn chỉ cần trình duyệt và kết nối mạng để đăng nhập và sử dụng.' },
+  {
+    question: 'Có cần cài đặt phần mềm không?',
+    answer:
+      'Không bắt buộc. Bạn có thể đăng nhập trực tiếp trên trình duyệt web, hoặc tải ứng dụng Xây POS trên Google Play (CH Play) cho điện thoại Android để gọi món và theo dõi đơn thuận tiện hơn.',
+  },
   { question: 'Nhân viên có dùng chung một tài khoản không?', answer: 'Không. Mỗi nhân viên có tài khoản và quyền riêng, trong giới hạn nhân viên của gói.' },
   { question: 'Giá gói được chốt khi nào?', answer: 'Giá được chốt khi bạn xác nhận đơn mua gói và được giữ trong 15 phút.' },
   { question: 'Thanh toán gói bằng cách nào?', answer: 'Chuyển khoản ngân hàng bằng mã VietQR hiển thị sau khi bạn xác nhận gói. Giữ nguyên nội dung chuyển khoản để hệ thống nhận diện.' },
@@ -76,6 +87,7 @@ export function LandingPage() {
           </Link>
           <nav className="landing-nav" aria-label="Điều hướng trang">
             <a href="#tinh-nang">Tính năng</a>
+            <a href="#tai-ung-dung">Tải ứng dụng</a>
             <a href="#bang-gia">Bảng giá</a>
             <a href="#hoi-dap">Hỏi đáp</a>
           </nav>
@@ -109,6 +121,12 @@ export function LandingPage() {
                 </Link>
                 <a className="brand-button brand-button-ghost brand-button-large" href="#bang-gia">Xem bảng giá</a>
               </div>
+              <div className="landing-hero-app">
+                <GooglePlayBadge variant="dark" />
+                <span className="landing-hero-app-note">
+                  Đã có trên <strong>CH Play</strong> cho Android — dùng song song với bản Web.
+                </span>
+              </div>
             </div>
             <PosPreview />
           </div>
@@ -127,6 +145,30 @@ export function LandingPage() {
                   <p>{benefit.text}</p>
                 </article>
               ))}
+            </div>
+          </section>
+
+          <section className="landing-section" id="tai-ung-dung">
+            <div className="landing-app-banner">
+              <div className="landing-app-copy">
+                <span className="landing-app-eyebrow">Ứng dụng di động Android</span>
+                <h2>Tải {env.appName} trên Google Play</h2>
+                <p>
+                  Đặt món tại bàn, duyệt đơn QR và theo dõi tình hình quán ngay trên điện thoại Android, đồng bộ liền
+                  mạch với quầy thu ngân trên web.
+                </p>
+                <ul className="brand-check-list landing-app-list">
+                  {APP_HIGHLIGHTS.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                <div className="landing-app-actions">
+                  <GooglePlayBadge variant="dark" />
+                </div>
+              </div>
+              <div className="landing-app-qr">
+                <GooglePlayQrCard size={160} />
+              </div>
             </div>
           </section>
 
@@ -163,9 +205,12 @@ export function LandingPage() {
         <section className="landing-cta">
           <div className="landing-container">
             <h2>Sẵn sàng thử với nhà hàng của bạn?</h2>
-            <Link className="brand-button brand-button-primary brand-button-large" to={authenticated ? appEntry : '/register'}>
-              {authenticated ? 'Vào ứng dụng' : 'Đăng ký nhà hàng'}
-            </Link>
+            <div className="landing-cta-actions">
+              <Link className="brand-button brand-button-primary brand-button-large" to={authenticated ? appEntry : '/register'}>
+                {authenticated ? 'Vào ứng dụng' : 'Đăng ký nhà hàng'}
+              </Link>
+              <GooglePlayBadge variant="light" />
+            </div>
           </div>
         </section>
       </main>
@@ -182,6 +227,10 @@ export function LandingPage() {
             <a href={CONTACT.facebook} target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.87.25-1.46 1.5-1.46h1.6V4.46A21 21 0 0 0 14.3 4.3c-2.3 0-3.8 1.4-3.8 3.95v2.25H8v3h2.5V21z" /></svg>
               Facebook
+            </a>
+            <a href={env.googlePlayUrl} target="_blank" rel="noopener noreferrer">
+              <GooglePlayIcon className="landing-footer-play-icon" />
+              Google Play
             </a>
             <Link to="/privacy-policy">Chính sách bảo mật</Link>
             <Link to="/terms">Điều khoản sử dụng</Link>

@@ -1,6 +1,7 @@
 import type { PropsWithChildren } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '../../../shared/components/BrandMark'
+import { GooglePlayBadge } from '../../../shared/components/GooglePlayBadge'
 import { env } from '../../../shared/config/env'
 import '../../../shared/styles/brand.css'
 import '../auth.css'
@@ -27,6 +28,10 @@ export function AuthLayout({
               <li key={item}>{item}</li>
             ))}
           </ul>
+          <div className="auth-aside-app">
+            <p className="auth-aside-app-label">Dùng thuận tiện hơn trên điện thoại Android</p>
+            <GooglePlayBadge variant="light" size="sm" />
+          </div>
         </div>
       </aside>
       <section className="auth-panel">
@@ -38,6 +43,10 @@ export function AuthLayout({
           <h1>{title}</h1>
           <p className="auth-description">{description}</p>
           {children}
+          <div className="auth-mobile-app">
+            <span>Hoặc dùng trên điện thoại Android</span>
+            <GooglePlayBadge variant="dark" size="sm" />
+          </div>
         </div>
       </section>
     </main>

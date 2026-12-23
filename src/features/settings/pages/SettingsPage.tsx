@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useTenantAccess } from '../../../shared/access/useTenantAccess'
 import { setAccessToken } from '../../../shared/api/httpClient'
 import { Modal } from '../../../shared/components/AdminUi'
+import { GooglePlayBadge, GooglePlayQrCard } from '../../../shared/components/GooglePlayBadge'
+import { env } from '../../../shared/config/env'
 import { sessionHint } from '../../../shared/storage/sessionHint'
 import { PageTitle, Panel, StatusBadge } from '../../../shared/ui/Display'
 import { ChangePasswordModal } from '../../auth/components/ChangePasswordModal'
@@ -111,6 +113,21 @@ export function SettingsPage() {
             </button>
           </div>
         )}
+      </Panel>
+      <Panel title="Ứng dụng di động">
+        <div className="settings-app-download">
+          <div className="settings-app-download-copy">
+            <strong>Tải {env.appName} trên Google Play (Android)</strong>
+            <p className="muted">
+              Cài ứng dụng lên điện thoại của chủ quán và nhân viên để gọi món tại bàn, theo dõi đơn và quản lý vận
+              hành đồng bộ với web.
+            </p>
+            <div className="settings-app-download-actions">
+              <GooglePlayBadge variant="dark" size="sm" />
+            </div>
+          </div>
+          <GooglePlayQrCard size={120} caption="Quét để tải trên CH Play" />
+        </div>
       </Panel>
       {changePasswordOpen && <ChangePasswordModal onClose={() => setChangePasswordOpen(false)} />}
       {deletionOpen && (

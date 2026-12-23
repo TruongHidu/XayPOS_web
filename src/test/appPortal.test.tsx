@@ -159,6 +159,8 @@ describe('restaurant portal routes', () => {
     expect(within(nav).getByRole('link', { name: /Thực đơn/ })).toHaveAttribute('href', '/app/menu')
     expect(within(nav).getByRole('link', { name: /Sơ đồ bàn/ })).toHaveAttribute('href', '/app/tables')
     expect(within(nav).queryByRole('link', { name: /Màn hình bếp/ })).not.toBeInTheDocument()
+    const sidebarPlayLink = screen.getByRole('link', { name: /Tải app Android/i })
+    expect(sidebarPlayLink).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=nvt.xaypos.app')
   })
 
   it('on a phone the menu is a drawer that opens from the top bar and closes after navigating', async () => {
@@ -189,5 +191,7 @@ describe('restaurant portal routes', () => {
     renderApp('/app/home')
     expect(await screen.findByRole('heading', { name: 'Cài đặt' })).toBeInTheDocument()
     expect(screen.getByText('Tài khoản của tôi')).toBeInTheDocument()
+    expect(screen.getByText('Ứng dụng di động')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Mã QR tải ứng dụng.*Google Play/i })).toBeInTheDocument()
   })
 })

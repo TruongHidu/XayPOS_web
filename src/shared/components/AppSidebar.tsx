@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { NavLink, matchPath, useLocation } from 'react-router-dom'
 import { BrandMark } from './BrandMark'
 import { Icon, type IconName } from '../ui/Icon'
@@ -33,6 +33,7 @@ interface AppSidebarProps {
   userMeta: string
   roleBadge: string
   sections: SidebarSection[]
+  footerSlot?: ReactNode
   onSignOut: () => void
 }
 
@@ -47,7 +48,7 @@ function readCollapsed(): string[] {
   }
 }
 
-export function AppSidebar({ homeTo, subtitle, userName, userMeta, roleBadge, sections, onSignOut }: AppSidebarProps) {
+export function AppSidebar({ homeTo, subtitle, userName, userMeta, roleBadge, sections, footerSlot, onSignOut }: AppSidebarProps) {
   const location = useLocation()
   const [collapsed, setCollapsed] = useState<string[]>(readCollapsed)
   const avatarLetter = (userName || 'U').trim().charAt(0).toUpperCase()
@@ -140,6 +141,7 @@ export function AppSidebar({ homeTo, subtitle, userName, userMeta, roleBadge, se
       </nav>
 
       <div className="sidebar-footer">
+        {footerSlot}
         <button className="sb-logout" type="button" onClick={onSignOut}>
           <SidebarIcon name="logout" />
           <span>Đăng xuất</span>

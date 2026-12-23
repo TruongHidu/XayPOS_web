@@ -5,6 +5,8 @@ import { useDraftNavigationGuard } from '../../features/order/hooks/useDraftNavi
 import '../../features/order/order.css'
 import { RealtimeIndicator } from './RealtimeIndicator'
 import { AppSidebar, type SidebarSection } from '../../shared/components/AppSidebar'
+import { GooglePlayIcon } from '../../shared/components/GooglePlayBadge'
+import { env } from '../../shared/config/env'
 import { useTenantAccess } from '../../shared/access/useTenantAccess'
 import { Icon } from '../../shared/ui/Icon'
 import { Toaster } from '../../shared/ui/Toaster'
@@ -120,6 +122,21 @@ export function AppShell() {
           userMeta={user?.restaurantName ?? role}
           roleBadge={user?.role ?? ''}
           sections={sections}
+          footerSlot={
+            <a
+              className="sb-app-download"
+              href={env.googlePlayUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Tải ứng dụng Xây POS trên Google Play (CH Play)"
+            >
+              <GooglePlayIcon className="sb-app-icon" />
+              <span className="sb-app-copy">
+                <strong>Tải app Android</strong>
+                <small>Có trên CH Play</small>
+              </span>
+            </a>
+          }
           onSignOut={() => void handleSignOut()}
         />
       )}

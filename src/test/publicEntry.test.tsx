@@ -45,6 +45,13 @@ describe('landing page', () => {
     expect(link).toHaveAttribute('href', '/register?package=PRO')
     expect(screen.getByText(/399\.000/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login')
+    const playLinks = screen.getAllByRole('link', { name: /Google Play/i })
+    expect(playLinks.length).toBeGreaterThanOrEqual(4)
+    for (const playLink of playLinks) {
+      expect(playLink).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=nvt.xaypos.app')
+      expect(playLink).toHaveAttribute('target', '_blank')
+    }
+    expect(screen.getByRole('img', { name: /Mã QR tải ứng dụng.*Google Play/i })).toBeInTheDocument()
   })
 
   it('stays on the landing page for signed-in users and swaps the CTA to the role home', async () => {

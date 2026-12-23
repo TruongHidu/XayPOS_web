@@ -12,6 +12,9 @@ describe('login page', () => {
   it('shows field validation and does not call API for empty fields', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><LoginPage /></MemoryRouter>)
+    const playLinks = screen.getAllByRole('link', { name: /Google Play/i })
+    expect(playLinks.length).toBeGreaterThanOrEqual(1)
+    expect(playLinks[0]).toHaveAttribute('href', 'https://play.google.com/store/apps/details?id=nvt.xaypos.app')
     await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
     expect(await screen.findByText('Email là bắt buộc.')).toBeInTheDocument()
     expect(screen.getByText('Mật khẩu là bắt buộc.')).toBeInTheDocument()

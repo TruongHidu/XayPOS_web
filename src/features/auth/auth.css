@@ -2,6 +2,9 @@
 .auth-aside { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 48px clamp(32px, 5vw, 72px); background: var(--brand-navy); color: #d9e2ec; }
 .auth-aside-title { max-width: 420px; margin: 0 0 24px; color: #fff; font-size: clamp(28px, 3vw, 40px); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; }
 .auth-aside .brand-check-list li::before { border-color: #6cb2f2; }
+.auth-aside-app { margin-top: 32px; padding-top: 24px; border-top: 1px solid rgb(255 255 255 / 14%); }
+.auth-aside-app-label { margin: 0 0 12px; color: #bcccdc; font-size: 13px; font-weight: 600; }
+.auth-mobile-app { display: none; flex-direction: column; align-items: center; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--brand-line); color: var(--brand-muted); font-size: 13px; }
 .auth-panel { display: grid; place-items: center; padding: 40px 24px; }
 .auth-card { width: min(100%, 420px); }
 .auth-card-wide { width: min(100%, 540px); }
@@ -23,5 +26,6 @@
   .auth-page { grid-template-columns: 1fr; }
   .auth-aside { display: none; }
   .auth-mobile-logo { display: inline-flex; }
+  .auth-mobile-app { display: flex; }
   .auth-panel { place-items: start center; padding: 28px 16px; }
 }
